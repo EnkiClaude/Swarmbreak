@@ -92,6 +92,8 @@ func _run() -> void:
 	await _scenario_async("active skills cast, hit and grow with grades", _active_skills)
 	await _scenario_async("shards summon the Dread Lord, who drops great loot", _summon_boss)
 	await _scenario_async("the settings tab scales the HUD and lists the controls", _settings_tab)
+	await _scenario_async("D-pad up drinks a health potion; town sells more", _potions)
+	await _scenario_async("the map tab travels to a visited region", _map_travel)
 	await _scenario_async("dying sends the player back to town", _death_returns_to_town)
 	await _scenario_async("New Game erases the save and starts over", _new_game)
 
@@ -1398,3 +1400,67 @@ func _settings_tab() -> void:
 	_check(is_equal_approx(settings.hud_scale, 1.0), "back to 100%")
 	menu.close()
 	await _frames(1)
+
+
+func _potions() -> void:
+	_go_to_town()
+	await _frames(3)
+	var inventory := _main_var("inventory") as Inventory
+	var belt := _main_var("potions") as PotionBelt
+	_check(belt != null, "the game has a potion belt")
+	if belt == null:
+		return
+	inventory.add_potions(PotionBelt.Kind.HEALTH, 3, belt.config.max_carry)
+	var before := inventory.potion_count(PotionBelt.Kind.HEALTH)
+	_player.vitals.health = 1.0
+	Input.action_press("potion_health")
+	await _frames(2)
+	Input.action_release("potion_health")
+	await _frames(1)
+	_check(_player.vitals.health > 1.0, "the potion healed (%.1f)" % _player.vitals.health)
+	_check_eq_int(inventory.potion_count(PotionBelt.Kind.HEALTH), before - 1, "one potion used")
+	var menu := _main.get_node("CharacterMenu") as CharacterMenu
+	inventory.stones = 100000
+	var mana := inventory.potion_count(PotionBelt.Kind.MANA)
+	menu.open(CharacterMenu.Tab.INVENTORY)
+	await _frames(2)
+	menu.buy_potions(PotionBelt.Kind.MANA)
+	await _frames(1)
+	_check(inventory.potion_count(PotionBelt.Kind.MANA) > mana, "bought mana potions in town")
+	_check(inventory.stones < 100000, "they cost Geon")
+	menu.close()
+	await _frames(1)
+	_refill()
+
+
+func _check_eq_int(actual: int, expected: int, message: String) -> void:
+	_check(actual == expected, "%s (%d, expected %d)" % [message, actual, expected])
+
+
+func _map_travel() -> void:
+	_go_to_town()
+	await _frames(3)
+	var region := _easy_region()
+	var progress := _main_var("progress") as PlayerProgress
+	_teleport(_world.map.region_center(region))
+	await _frames(3)
+	_check(progress.has_visited(region), "walking into a region adds it to the map")
+	_go_to_town()
+	await _frames(3)
+	var menu := _main.get_node("CharacterMenu") as CharacterMenu
+	menu.open(CharacterMenu.Tab.MAP)
+	await _frames(2)
+	_check(menu.tab == CharacterMenu.Tab.MAP, "the map tab opens")
+	menu.travel_to(region)
+	await _frames(2)
+	_check(not menu.is_open(), "travelling closes the menu")
+	for n in 300:
+		if not _world.is_travelling():
+			break
+		await _frames(1)
+	await _frames(3)
+	_check(_world.region == region, "arrived in region %d (in %d)" % [region, _world.region])
+	_check(_player.ground_position().distance_to(_world.map.waypoint(region)) < 3.0,
+			"at the region's waypoint")
+	_go_to_town()
+	await _frames(3)

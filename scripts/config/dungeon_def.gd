@@ -35,6 +35,10 @@ extends Resource
 ## Swarm enemy types (SwarmConfig.enemy_types) of ordinary and heavy members.
 @export var enemy_type: int = 0
 @export var heavy_type: int = 1
+## A third kind with a trick of its own (charger, caster, exploder), and the
+## chance each member is one. -1: none.
+@export var special_type: int = -1
+@export var special_chance: float = 0.0
 @export var heavy_chance: float = 0.25
 ## Monster contact damage multiplies by this on top of the level scaling.
 @export var damage_multiplier: float = 1.25

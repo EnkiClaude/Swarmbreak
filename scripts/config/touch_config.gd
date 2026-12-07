@@ -26,6 +26,10 @@ extends Resource
 @export var bag_button_position: Vector2 = Vector2(0.7, 0.07)
 @export var zoom_button_position: Vector2 = Vector2(0.3, 0.07)
 @export var small_button_radius: float = 38.0
+## Health and mana potion buttons (left edge, above the move stick).
+@export var health_potion_position: Vector2 = Vector2(0.05, 0.4)
+@export var mana_potion_position: Vector2 = Vector2(0.05, 0.52)
+@export var potion_button_radius: float = 32.0
 ## Active skill buttons (skill_1 .. skill_4), as screen fractions.
 @export var skill_button_positions: PackedVector2Array = [
 	Vector2(0.6, 0.86), Vector2(0.62, 0.71), Vector2(0.66, 0.5), Vector2(0.78, 0.36),

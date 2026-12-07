@@ -36,7 +36,7 @@ func test_every_enemy_type_builds_a_rigged_model_of_its_height() -> void:
 		var animated := limbs.has(ModelBuilder.Limb.LEFT_ARM) or limbs.has(ModelBuilder.Limb.FLOAT)
 		check(animated, "%s has limbs that move" % t.display_name)
 		models[t.model] = true
-	check(models.size() >= 6, "six different models (%d)" % models.size())
+	check(models.size() >= 9, "nine different models (%d)" % models.size())
 
 
 func test_hero_has_legs_arms_and_a_staff_in_the_right_hand() -> void:

@@ -66,7 +66,7 @@ func setup(arena_half_extent: float, effects: EffectSystem = null,
 	_renderer.name = "Renderer"
 	add_child(_renderer)
 	_renderer.setup(config.enemy_types, config.capacity, config.hit_flash_color,
-			config.lure_glow_color, config.lure_glow)
+			config.lure_glow_color, config.lure_glow, config.elite_glow_color)
 	for t in config.enemy_types:
 		_death_effects.append(effects.register(t.death_effect) if effects != null else -1)
 

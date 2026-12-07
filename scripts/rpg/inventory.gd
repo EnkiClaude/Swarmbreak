@@ -44,6 +44,9 @@ var talismans: Dictionary = {}
 ## Arcane Essence from dissolved talismans, and Scrolls of Power bound so far.
 var essence: int = 0
 var scrolls_bought: int = 0
+## Potions carried: [health, mana] (PotionBelt.Kind). -1 until a new
+## character (or an old save) is given its starting potions.
+var potions := PackedInt32Array([-1, -1])
 ## Stamp for the next item that arrives (ItemData.acquired).
 var next_acquired: int = 1
 
@@ -310,6 +313,18 @@ func add_blessed_stones(amount: int) -> void:
 	changed.emit()
 
 
+func potion_count(kind: int) -> int:
+	return maxi(potions[kind], 0) if kind >= 0 and kind < potions.size() else 0
+
+
+## Adds (or, negative, takes) potions of a kind, kept within 0..max_carry.
+func add_potions(kind: int, amount: int, max_carry: int) -> void:
+	if kind < 0 or kind >= potions.size():
+		return
+	potions[kind] = clampi(maxi(potions[kind], 0) + amount, 0, max_carry)
+	changed.emit()
+
+
 ## Empties everything (New Game).
 func reset() -> void:
 	equipped.fill(null)
@@ -319,6 +334,7 @@ func reset() -> void:
 	summon_shards = 0
 	essence = 0
 	scrolls_bought = 0
+	potions.fill(-1)
 	talismans.clear()
 	changed.emit()
 

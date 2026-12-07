@@ -84,11 +84,13 @@ scripts/
   ui/               Character screen: CHARACTER tab (path, skills, totals),
                     INVENTORY tab (backpack, details/compare/refine,
                     equipped), ENCHANT tab (talismans, essence), PET tab,
-                    SETTINGS tab (HUD scale, controls list).
+                    MAP tab (fast travel), SETTINGS tab (HUD scale,
+                    controls list).
   settings/         GameSettings: preferences saved with the character.
   save/             Save file: codec (Dictionary <-> progress), store, autosave.
   swarm/            Swarm state, flow field, spatial hash, steering, rendering.
-  combat/           Damage queries, abilities, cooldowns, pooled bolts.
+  combat/           Damage queries, abilities, cooldowns, pooled bolts,
+                    pooled monster shots (EnemyShots), death bursts.
   effects/          Pooled visual effects (rings, bursts, light pillars,
                     lightning) and pooled floating damage numbers.
   render/           InstanceBatch (MultiMesh helper for pooled things),
@@ -155,7 +157,29 @@ each dungeon; leaving returns the player to the gate they used.
 
 Each region and dungeon names its monsters (`enemy_type`, `heavy_type`:
 indices into `SwarmConfig.enemy_types`: goblin, ogre, warlord boss,
-skeleton, treant, wisp).
+skeleton, treant, wisp, gorehound, hexcaller, blightbloater), plus a
+`special_type` mixed in at `special_chance` (regions from level 5 and every
+dungeon). The special monsters behave differently, all from `EnemyType`
+data read in the hot loop with no per-enemy timers: Gorehounds charge
+(`charge_*`: the whole camp rushes in sync, offset by camp id), Hexcallers
+hold at `hold_range` and cast slow shots (`shot_*`, fired and flown by
+`EnemyShots`, a pool, checked in staggered slices), and Blightbloaters
+burst where they die (`burst_*`, `DeathBursts`, right after
+`resolve_deaths()`). Shots and bursts hurt the player like any hit.
+
+Elite packs (`data/world/elites.tres`, `EliteConfig`, rolled once per site
+by `WorldMap` on its own seed, never boss camps or spawners): every member
+is tougher, hits harder (`SwarmState.power`), is bigger
+(`SwarmState.scale`) and glows (`SwarmState.elite`, instance custom alpha);
+the pack's first member is a champion. Each pack has one affix (Swift,
+Brutal, Stalwart), announced when it wakes (`CampDirector.elite_woke`), and
+shows orange on the minimap. Clearing one adds drops, a better minimum
+rarity and more Geon; elite dungeon camps drop more per kill.
+
+The MAP tab shows the region grid; walking into a region adds it to
+`PlayerProgress.visited` (saved), and pressing a visited region (or town)
+fast-travels to its waypoint (`WorldMap.waypoint()`, kept clear of camps)
+with the usual fade.
 
 The open world is a 5 x 5 grid around the town: an inner ring of regions
 from level 2 to 32 and an outer ring from 35 to 80, each ring climbing
@@ -255,6 +279,13 @@ menu opens when the player walks up. From `attack_level` (25) the pet zaps the e
 around it (`PetSystem.fight()`, in the damage window; damage grows slowly
 per level) and from `aggro_level` (50) it wakes camps around itself in a
 range that grows per level.
+
+Potions (`data/rpg/potions.tres`, `PotionConfig`, `PotionBelt`): health on
+D-pad up / R, mana on D-pad down / F, each restoring a share of the maximum
+plus a flat amount, with a short cooldown. Counts live in
+`Inventory.potions` (saved; -1 means never given, so new characters and
+older saves get `starting_count`). Monsters drop them now and then; the
+INVENTORY tab sells them in town only, priced by level.
 
 Refining (`Refinery`): Geon (from drops and salvaging) buys an
 attempt to raise an item one level, +0 to +10, each level adding
@@ -406,13 +437,16 @@ run, except errors from the headless dummy renderer.
 | Menu: back / close   | B              | Esc               |
 | Menu: move focus     | D-pad / left stick | Arrows        |
 | Spawn 100       | View / Back         | `=` or keypad `+` |
-| Zoom camera     | D-pad up/down       | Mouse wheel       |
+| Health potion   | D-pad up            | R                 |
+| Mana potion     | D-pad down          | F                 |
+| Zoom camera     | -                   | Mouse wheel       |
 | Zoom steps      | R3 (right stick)    | Z                 |
 | Toggle overlay  | L3 (left stick)     | F3                |
 
 On touchscreens: the left half of the screen is a floating move stick; FIRE
 (bottom right) is held to fire and dragged sideways to turn the camera; NOVA,
-LURE and DODGE sit around it, with SK1-SK4 for the active skills; ZOOM,
+LURE and DODGE sit around it, with SK1-SK4 for the active skills; HP and MP
+on the left edge drink potions; ZOOM,
 HUD, CHAR, +100 and BAG at the top.
 
 ## Git

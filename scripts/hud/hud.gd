@@ -53,6 +53,8 @@ var _combat: PlayerCombat
 var _actives: ActiveSkills
 var _ui_scale := 1.0
 var _progress_for_actives: PlayerProgress
+var _potions: PotionBelt
+var _inventory: Inventory
 ## The skill column hides while the touch buttons are on screen.
 var show_skills := true
 
@@ -95,6 +97,12 @@ func _fit_to_screen() -> void:
 func setup_actives(actives: ActiveSkills, progress: PlayerProgress) -> void:
 	_actives = actives
 	_progress_for_actives = progress
+
+
+## Shows the potion counts under the character panel.
+func setup_potions(potions: PotionBelt, inventory: Inventory) -> void:
+	_potions = potions
+	_inventory = inventory
 
 
 func setup_camera_and_skills(camera: CameraRig, combat: PlayerCombat) -> void:
@@ -203,7 +211,27 @@ func _draw_panel() -> void:
 		bar.size.y = XP_BAR_HEIGHT
 		var fraction := 1.0 if _progress.is_max_level() else _progress.xp / _progress.xp_to_next()
 		_draw_bar(bar, fraction, config.xp_color, "")
-		_draw_hints(Vector2(at.x, panel.end.y + 20.0))
+		var below := panel.end.y + 20.0
+		if _potions != null:
+			_draw_potions(Vector2(at.x, below))
+			below += SMALL_TEXT_SIZE + 10.0
+		_draw_hints(Vector2(at.x, below))
+
+
+## Health and mana potions carried, with their buttons; dim while cooling down.
+func _draw_potions(at: Vector2) -> void:
+	var font := ThemeDB.fallback_font
+	var x := at.x
+	for kind in PotionBelt.ACTIONS.size():
+		var color := _potions.color_of(kind)
+		if not _potions.cooldowns[kind].is_ready() or _inventory.potion_count(kind) == 0:
+			color.a = 0.45
+		var text := "%s x%d  (%s)" % ["HP" if kind == PotionBelt.Kind.HEALTH else "MP",
+				_inventory.potion_count(kind), "D-pad up / R" if kind == PotionBelt.Kind.HEALTH
+				else "D-pad down / F"]
+		draw_string(font, Vector2(x, at.y), text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				SMALL_TEXT_SIZE, color)
+		x += font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL_TEXT_SIZE).x + 18.0
 
 
 ## Job-choice, attribute-point and skill-point hints and the current quest

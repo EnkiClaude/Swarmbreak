@@ -33,6 +33,12 @@ static func enemy(t: EnemyType, material: Material = null) -> ArrayMesh:
 			_treant(b, h, main, second, accent)
 		EnemyType.Model.WISP:
 			_wisp(b, h, main, second, accent)
+		EnemyType.Model.HOUND:
+			_hound(b, h, main, second, accent)
+		EnemyType.Model.HEXCALLER:
+			_hexcaller(b, h, main, second, accent)
+		EnemyType.Model.BLOATER:
+			_bloater(b, h, main, second, accent)
 	return b.build(material)
 
 
@@ -354,6 +360,79 @@ static func _wisp(b: ModelBuilder, h: float, main: Color, second: Color, accent:
 	b.pair("cylinder", Vector3(0.22 * s, shoulder - 0.15 * s, 0.0),
 			Vector3(0.05 * s, 0.015 * s, 0.34 * s), second, L.LEFT_ARM, L.RIGHT_ARM, shoulder,
 			Vector3(0.0, 0.0, 20.0))
+
+
+## A lean, low beast on four legs (front legs swing with the arms): long
+## snout, bony spine ridges, glowing eyes. Built to charge.
+static func _hound(b: ModelBuilder, h: float, main: Color, second: Color, accent: Color) -> void:
+	var s := h / 0.9
+	var hip := 0.38 * s
+	b.pair("cylinder", Vector3(0.13 * s, hip * 0.5, 0.25 * s), Vector3(0.05 * s, 0.035 * s, hip),
+			main.darkened(0.3), L.LEFT_LEG, L.RIGHT_LEG, hip)
+	b.pair("cylinder", Vector3(0.13 * s, hip * 0.5, -0.25 * s), Vector3(0.055 * s, 0.035 * s, hip),
+			main.darkened(0.3), L.LEFT_ARM, L.RIGHT_ARM, hip)
+	b.sphere(Vector3(0.0, 0.52 * s, 0.0), Vector3(0.2, 0.18, 0.46) * s, main)
+	b.sphere(Vector3(0.0, 0.58 * s, -0.22 * s), Vector3(0.21, 0.2, 0.22) * s, second)
+	b.sphere(Vector3(0.0, 0.66 * s, -0.5 * s), Vector3(0.13, 0.12, 0.15) * s, main)
+	b.box(Vector3(0.0, 0.6 * s, -0.68 * s), Vector3(0.12, 0.08, 0.2) * s, main.darkened(0.15))
+	b.pair("box", Vector3(0.07 * s, 0.82 * s, -0.46 * s), Vector3(0.04, 0.12, 0.04) * s, second,
+			L.BODY, L.BODY, 0.0, Vector3(-20.0, 0.0, -15.0))
+	b.pair("sphere", Vector3(0.06 * s, 0.7 * s, -0.62 * s), Vector3(0.025, 0.025, 0.02) * s, accent)
+	for k in 4:
+		b.box(Vector3(0.0, (0.72 - k * 0.015) * s, (-0.12 + k * 0.14) * s),
+				Vector3(0.03, 0.1, 0.05) * s, BONE.darkened(0.3), L.BODY, 0.0,
+				Vector3(-25.0, 0.0, 0.0))
+	b.cylinder(Vector3(0.0, 0.56 * s, 0.52 * s), 0.035 * s, 0.01 * s, 0.32 * s, main, L.FLOAT, 0.0,
+			Vector3(-60.0, 0.0, 0.0))
+
+
+## A hooded caster: long robe, a staff with a glowing orb, glowing eyes in
+## the dark of the hood and a floating sigil before its chest.
+static func _hexcaller(b: ModelBuilder, h: float, main: Color, second: Color,
+		accent: Color) -> void:
+	var s := h / 1.3
+	var shoulder := 0.98 * s
+	var hip := 0.4 * s
+	b.pair("cylinder", Vector3(0.08 * s, hip * 0.5, 0.0), Vector3(0.05 * s, 0.05 * s, hip),
+			SKIN_DARK, L.LEFT_LEG, L.RIGHT_LEG, hip)
+	b.cylinder(Vector3(0.0, 0.62 * s, 0.0), 0.3 * s, 0.14 * s, 0.86 * s, main, L.BODY, 0.0,
+			Vector3.ZERO, 8)
+	b.cylinder(Vector3(0.0, 0.92 * s, 0.0), 0.17 * s, 0.2 * s, 0.12 * s, second)
+	b.sphere(Vector3(0.0, 1.12 * s, 0.0), Vector3(0.15, 0.16, 0.15) * s, main.darkened(0.2))
+	b.cylinder(Vector3(0.0, 1.24 * s, 0.03 * s), 0.12 * s, 0.0, 0.18 * s, main.darkened(0.2))
+	b.sphere(Vector3(0.0, 1.1 * s, -0.09 * s), Vector3(0.09, 0.09, 0.05) * s, SKIN_DARK)
+	b.pair("sphere", Vector3(0.035 * s, 1.11 * s, -0.13 * s), Vector3(0.02, 0.015, 0.01) * s,
+			accent)
+	b.pair("cylinder", Vector3(0.2 * s, shoulder - 0.17 * s, 0.0),
+			Vector3(0.06 * s, 0.04 * s, 0.34 * s), main, L.LEFT_ARM, L.RIGHT_ARM, shoulder)
+	b.cylinder(Vector3(0.22 * s, 0.72 * s, -0.12 * s), 0.025 * s, 0.025 * s, 1.2 * s, WOOD,
+			L.RIGHT_ARM, shoulder)
+	b.sphere(Vector3(0.22 * s, 1.34 * s, -0.12 * s), Vector3(0.07, 0.07, 0.07) * s, accent,
+			L.RIGHT_ARM, shoulder)
+	b.box(Vector3(0.0, 0.82 * s, -0.3 * s), Vector3(0.12, 0.12, 0.01) * s, accent, L.FLOAT, 0.0,
+			Vector3(0.0, 0.0, 45.0))
+
+
+## A swollen plague carrier on stubby legs: a bloated, blistered belly full
+## of glowing sacs (it bursts when it dies), a small head and tiny arms.
+static func _bloater(b: ModelBuilder, h: float, main: Color, second: Color,
+		accent: Color) -> void:
+	var s := h / 1.2
+	var hip := 0.26 * s
+	var shoulder := 0.82 * s
+	b.pair("cylinder", Vector3(0.18 * s, hip * 0.5, 0.0), Vector3(0.09 * s, 0.08 * s, hip),
+			main.darkened(0.3), L.LEFT_LEG, L.RIGHT_LEG, hip)
+	b.sphere(Vector3(0.0, 0.62 * s, 0.0), Vector3(0.48, 0.42, 0.44) * s, main)
+	b.sphere(Vector3(0.0, 0.5 * s, -0.12 * s), Vector3(0.38, 0.3, 0.34) * s, second)
+	for k in 6:
+		var a := k * 1.05
+		b.sphere(Vector3(cos(a) * 0.36 * s, (0.5 + 0.18 * sin(a * 1.7)) * s,
+				-0.18 * s + sin(a) * 0.3 * s), Vector3(0.07, 0.07, 0.07) * s, accent)
+	b.sphere(Vector3(0.0, 1.08 * s, -0.08 * s), Vector3(0.14, 0.13, 0.14) * s, main.darkened(0.1))
+	b.pair("sphere", Vector3(0.05 * s, 1.1 * s, -0.2 * s), Vector3(0.025, 0.025, 0.015) * s, accent)
+	b.pair("cylinder", Vector3(0.42 * s, shoulder - 0.12 * s, -0.05 * s),
+			Vector3(0.04 * s, 0.03 * s, 0.24 * s), main, L.LEFT_ARM, L.RIGHT_ARM, shoulder,
+			Vector3(0.0, 0.0, 25.0))
 
 
 ## A pet at a stage: 0 is a speckled egg; then a little four-legged critter

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="PotionConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/config/potion_config.gd" id="1_potion"]
+
+[resource]
+script = ExtResource("1_potion")
+health_name = "Health Potion"
+mana_name = "Mana Potion"
+health_color = Color(0.95, 0.32, 0.3, 1)
+mana_color = Color(0.38, 0.62, 1, 1)
+restore_fraction = 0.4
+restore_flat = 30.0
+cooldown = 1.5
+max_carry = 99
+starting_count = 5
+price_base = 12
+price_growth = 0.15
+buy_amount = 5
+drop_chance = 0.012
+mana_share = 0.4

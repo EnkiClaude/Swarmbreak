@@ -10,6 +10,8 @@ extends RefCounted
 ## The player entered a region of the open world, or a dungeon.
 signal location_entered(title: String, level: int, is_town: bool)
 signal space_entered(space: int)
+## The player set foot in an open-world region (each time).
+signal region_visited(region: int)
 
 var map: WorldMap
 var camps: CampDirector
@@ -101,6 +103,15 @@ func enter(new_space: int, at: Vector2) -> void:
 		atmosphere.set_target(def.theme, true)
 		location_entered.emit(def.display_name, def.level, false)
 	space_entered.emit(space)
+
+
+## Fades out and back in at a region's waypoint (the world map's fast
+## travel), from the open world or a dungeon. False while already travelling.
+func travel_to_region(target: int) -> bool:
+	if _travelling or target < 0 or target >= _config.regions.size():
+		return false
+	_start_travel(WorldMap.OVERWORLD, map.waypoint(target))
+	return true
 
 
 ## Back to town, e.g. after dying.
@@ -199,6 +210,7 @@ func _enter_region(new_region: int, snap: bool) -> void:
 	var def := _config.regions[region]
 	atmosphere.set_target(def.theme, snap)
 	location_entered.emit(def.display_name, def.level, def.is_town)
+	region_visited.emit(region)
 
 
 func _start_travel(to_space: int, at: Vector2) -> void:

@@ -4,7 +4,7 @@ extends Resource
 ## drawn with its model (CharacterModels) in its three colors.
 
 ## The shape it's built as.
-enum Model { GOBLIN, OGRE, WARLORD, SKELETON, TREANT, WISP }
+enum Model { GOBLIN, OGRE, WARLORD, SKELETON, TREANT, WISP, HOUND, HEXCALLER, BLOATER }
 
 @export var display_name: String = "Enemy"
 @export var model: Model = Model.GOBLIN
@@ -36,3 +36,25 @@ enum Model { GOBLIN, OGRE, WARLORD, SKELETON, TREANT, WISP }
 @export var attack_reach: float = 0.2
 @export var cast_shadow: bool = false
 @export var death_effect: EffectType
+
+@export_group("Behavior")
+## Chargers: within charge_range of the player, they rush at
+## charge_multiplier times their speed for charge_time out of every
+## charge_period seconds (a camp charges together). 1 = never charges.
+@export var charge_multiplier: float = 1.0
+@export var charge_period: float = 3.0
+@export var charge_time: float = 0.7
+@export var charge_range: float = 16.0
+## Casters stop advancing this close to the player (0 = walk right up) and
+## shoot (EnemyShots) from within shot_range about every shot_interval
+## seconds. shot_damage 0 = never shoots.
+@export var hold_range: float = 0.0
+@export var shot_damage: float = 0.0
+@export var shot_range: float = 15.0
+@export var shot_interval: float = 2.5
+@export var shot_speed: float = 10.0
+@export var shot_color: Color = Color(0.75, 0.4, 1.0)
+## Exploders burst when they die (DeathBursts), hurting the player within
+## burst_radius. 0 = no burst.
+@export var burst_damage: float = 0.0
+@export var burst_radius: float = 3.0

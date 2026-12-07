@@ -13,6 +13,13 @@ var separation_strength: PackedFloat32Array
 var contact_dps: PackedFloat32Array
 var attack_reach: PackedFloat32Array
 var knockback_resist: PackedFloat32Array
+## Chargers (EnemyType.charge_*): range squared; multiplier 1 = no charge.
+var charge_multiplier: PackedFloat32Array
+var charge_period: PackedFloat32Array
+var charge_time: PackedFloat32Array
+var charge_range_sq: PackedFloat32Array
+## Casters stop advancing inside this distance squared (0: never).
+var hold_range_sq: PackedFloat32Array
 
 
 func _init(p_types: Array[EnemyType]) -> void:
@@ -28,6 +35,11 @@ func _init(p_types: Array[EnemyType]) -> void:
 		contact_dps.append(t.contact_dps)
 		attack_reach.append(t.attack_reach)
 		knockback_resist.append(t.knockback_resist)
+		charge_multiplier.append(t.charge_multiplier)
+		charge_period.append(maxf(t.charge_period, 0.1))
+		charge_time.append(t.charge_time)
+		charge_range_sq.append(t.charge_range * t.charge_range)
+		hold_range_sq.append(t.hold_range * t.hold_range)
 
 
 func size() -> int:

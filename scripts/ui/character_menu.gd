@@ -16,15 +16,18 @@ signal talisman_applied(success: bool, gear: ItemData)
 ## The player pressed SUMMON (the menu closes first).
 signal summon_requested
 signal egg_taken(egg: ItemData)
+## The player picked a region on the MAP tab (the menu closes first).
+signal travel_requested(region: int)
 ## The player confirmed erasing their save and starting over.
 signal new_game_requested
 
-enum Tab { CHARACTER, INVENTORY, ENCHANT, PET, SETTINGS }
+enum Tab { CHARACTER, INVENTORY, ENCHANT, PET, MAP, SETTINGS }
 
 const PANEL_MARGIN := 40.0
 ## Two picks of the same item within this many milliseconds toggle wearing it.
 const DOUBLE_PICK_MSEC := 450
-const TAB_NAMES: PackedStringArray = ["CHARACTER", "INVENTORY", "ENCHANT", "PET", "SETTINGS"]
+const TAB_NAMES: PackedStringArray = ["CHARACTER", "INVENTORY", "ENCHANT", "PET", "MAP",
+		"SETTINGS"]
 
 ## The open tab, a Tab value.
 var tab: int = Tab.CHARACTER
@@ -42,6 +45,7 @@ var _character_page: CharacterPage
 var _inventory_page: InventoryPage
 var _enchant_page: EnchantPage
 var _settings_page: SettingsPage
+var _map_page: MapPage
 var _settings: GameSettings
 ## Null until setup_pets(); the PET tab shows only then.
 var _pet_page: PetPage
@@ -101,6 +105,32 @@ func setup_settings(settings: GameSettings) -> void:
 func set_hud_scale(value: float) -> void:
 	if _settings != null:
 		_settings.set_hud_scale(value)
+	_rebuild()
+
+
+## Adds the MAP tab (regions, gates, fast travel).
+func setup_map(world: WorldDirector) -> void:
+	_map_page = MapPage.new(self, world, _progress)
+
+
+## Closes the menu and asks to travel to a region (main checks it can).
+func travel_to(region: int) -> void:
+	close()
+	travel_requested.emit(region)
+
+
+## Shows potions on the inventory tab, with BUY in town.
+func setup_potions(potions: PotionBelt, in_town: Callable) -> void:
+	_inventory_page.potions = potions
+	_inventory_page.in_town = in_town
+	_inventory_page.player_level = func() -> int: return _progress.level
+
+
+## Buys a stack of potions (in town; the button only shows there).
+func buy_potions(kind: int) -> void:
+	var potions := _inventory_page.potions
+	if potions != null and _inventory_page.in_town.is_valid() and _inventory_page.in_town.call():
+		potions.buy(kind, _progress.level)
 	_rebuild()
 
 
@@ -480,6 +510,8 @@ func _rebuild() -> void:
 		focus = _pet_page.build(_content)
 	elif tab == Tab.ENCHANT and _enchant_page != null:
 		focus = _enchant_page.build(_content)
+	elif tab == Tab.MAP and _map_page != null:
+		focus = _map_page.build(_content)
 	elif tab == Tab.SETTINGS and _settings_page != null:
 		focus = _settings_page.build(_content)
 	else:
@@ -515,7 +547,7 @@ func _build_header() -> Control:
 	var current: Control = null
 	for index in _tab_count():
 		var b := MenuWidgets.button(TAB_NAMES[index], MenuWidgets.FONT_SIZE - 2)
-		b.custom_minimum_size.x = 128.0
+		b.custom_minimum_size.x = 112.0
 		b.toggle_mode = true
 		b.button_pressed = index == tab
 		b.pressed.connect(show_tab.bind(index))
