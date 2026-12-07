@@ -87,6 +87,8 @@ func step(player_pos: Vector2, player_radius: float, delta: float, now: float = 
 	var speed_scale := _state.speed_scale
 	var slow_until := _state.slow_until
 	var slow_factor := _state.slow_factor
+	var camps := _state.camp_ids
+	var power := _state.power
 
 	var max_speed := _types.max_speed
 	var acceleration := _types.acceleration
@@ -95,6 +97,11 @@ func step(player_pos: Vector2, player_radius: float, delta: float, now: float = 
 	var sep_strength := _types.separation_strength
 	var contact := _types.contact_dps
 	var reach := _types.attack_reach
+	var charge_mult := _types.charge_multiplier
+	var charge_period := _types.charge_period
+	var charge_time := _types.charge_time
+	var charge_sq := _types.charge_range_sq
+	var hold_sq := _types.hold_range_sq
 
 	var bucket_start := _grid.bucket_start
 	var sorted_ids := _grid.sorted_ids
@@ -129,14 +136,20 @@ func step(player_pos: Vector2, player_radius: float, delta: float, now: float = 
 		var p: Vector2 = positions[i]
 
 		var to_player: Vector2 = player_pos - p
+		var tp_sq: float = to_player.length_squared()
 		var seek: Vector2
-		if to_player.length_squared() < chase_sq:
+		if tp_sq < chase_sq:
 			seek = to_player.normalized()
 		else:
 			var fx: int = clampi(int((p.x - f_origin.x) * f_inv), 0, f_cols - 1)
 			var fz: int = clampi(int((p.y - f_origin.y) * f_inv), 0, f_rows - 1)
 			seek = flow_dirs[fz * f_cols + fx]
-		headings[i] = seek
+		if tp_sq < hold_sq[t]:
+			# A caster in range: holds its ground, facing the player.
+			headings[i] = to_player.normalized()
+			seek = Vector2.ZERO
+		else:
+			headings[i] = seek
 
 		var r: float = sep_radius[t]
 		var r_sq: float = r * r
@@ -175,6 +188,12 @@ func step(player_pos: Vector2, player_radius: float, delta: float, now: float = 
 					sep += away * ((r - d) / (r * d))
 
 		var top: float = max_speed[t] * speed_scale[i]
+		var cm: float = charge_mult[t]
+		if cm > 1.0 and tp_sq < charge_sq[t] and fmod(now + float(camps[i]) * 0.73,
+				charge_period[t]) < charge_time[t]:
+			# Charging: a straight rush at the player.
+			top *= cm
+			seek = to_player.normalized()
 		if slow_until[i] > now:
 			top *= slow_factor[i]
 		if boost_until[i] > now:
@@ -194,7 +213,6 @@ func step(player_pos: Vector2, player_radius: float, delta: float, now: float = 
 	var rooms := _flow.room_ids()
 	var homes := _homes
 	var home_count := homes.size()
-	var camps := _state.camp_ids
 	for i in count:
 		var t: int = type_ids[i]
 		var p: Vector2 = positions[i] + velocities[i] * delta
@@ -230,7 +248,7 @@ func step(player_pos: Vector2, player_radius: float, delta: float, now: float = 
 			if d_sq <= hit_d * hit_d:
 				attackers += 1
 				if attackers <= max_attackers:
-					dps += contact[t]
+					dps += contact[t] * power[i]
 		positions[i] = Vector2(clampf(p.x, -h, h), clampf(p.y, -h, h))
 
 	contact_count = attackers

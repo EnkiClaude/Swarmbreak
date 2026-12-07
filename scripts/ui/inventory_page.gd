@@ -42,6 +42,12 @@ var selected: ItemData
 var focus_item: ItemData
 ## Applies talismans (null hides them).
 var talismans: TalismanRules
+## Potions: counts and BUY in town (null hides them).
+var potions: PotionBelt
+## True while the player is in town, where potions are sold.
+var in_town: Callable
+## The player's level, for potion prices.
+var player_level: Callable
 ## The summonable boss, for the shard count and SUMMON (null hides them).
 var summon_config: SummonConfig
 ## Result line under the details, e.g. after refining.
@@ -190,9 +196,39 @@ func _build_backpack(parent: VBoxContainer) -> Control:
 		if first == null:
 			first = tile
 	_build_talisman_note(parent)
+	_build_potions(parent)
 	_build_summon(parent)
 	_build_salvage_all(parent)
 	return first
+
+
+## Potions carried and, in town, a BUY button per kind.
+func _build_potions(parent: VBoxContainer) -> void:
+	if potions == null:
+		return
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	parent.add_child(row)
+	var town := in_town.is_valid() and bool(in_town.call())
+	var level := int(player_level.call()) if player_level.is_valid() else 1
+	for kind in PotionBelt.ACTIONS.size():
+		var color := potions.color_of(kind)
+		var l := MenuWidgets.label("%s x%d" % [potions.name_of(kind).to_upper(),
+				_inventory.potion_count(kind)], MenuWidgets.SMALL_FONT - 2, color)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(l)
+		if not town:
+			continue
+		var amount := potions.buy_amount(kind)
+		var cost := potions.price(level) * amount
+		var b := MenuWidgets.button("BUY %d  (%d)" % [amount, cost], MenuWidgets.SMALL_FONT - 3)
+		b.disabled = amount <= 0 or _inventory.stones < cost
+		b.add_theme_color_override("font_color", color)
+		b.pressed.connect(_menu.buy_potions.bind(kind))
+		row.add_child(b)
+	if not town:
+		parent.add_child(MenuWidgets.label("Potions are sold in town.", MenuWidgets.SMALL_FONT - 4,
+				MenuWidgets.DIM_COLOR))
 
 
 ## Shards toward the summonable boss, and SUMMON once there are enough.

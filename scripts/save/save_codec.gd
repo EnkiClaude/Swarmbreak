@@ -29,6 +29,7 @@ static func encode(progress: PlayerProgress, inventory: Inventory, zone_level: i
 			"job_rank": progress.job_rank,
 			"attribute_points": progress.attribute_points,
 			"attributes": Array(progress.attributes),
+			"visited": Array(progress.visited),
 		},
 		"inventory": {
 			"stones": inventory.stones,
@@ -36,6 +37,7 @@ static func encode(progress: PlayerProgress, inventory: Inventory, zone_level: i
 			"summon_shards": inventory.summon_shards,
 			"essence": inventory.essence,
 			"scrolls_bought": inventory.scrolls_bought,
+			"potions": Array(inventory.potions),
 			"sort_mode": inventory.sort_mode,
 			"next_acquired": inventory.next_acquired,
 			"talismans": _talisman_pairs(inventory),
@@ -67,6 +69,11 @@ static func decode(data: Dictionary, progress: PlayerProgress, inventory: Invent
 	progress.job = job if jobs != null and job >= 0 and job < jobs.jobs.size() else -1
 	progress.job_rank = clampi(_int(p.get("job_rank"), 0), 1, 2) if progress.job >= 0 else 0
 	_decode_attributes(p, progress)
+	progress.visited.clear()
+	for region in _array(p.get("visited")):
+		var r := _int(region, -1)
+		if r >= 0 and not progress.visited.has(r):
+			progress.visited.append(r)
 
 	var inv := _dict(data.get("inventory"))
 	inventory.stones = maxi(_int(inv.get("stones"), 0), 0)
@@ -74,6 +81,11 @@ static func decode(data: Dictionary, progress: PlayerProgress, inventory: Invent
 	inventory.summon_shards = maxi(_int(inv.get("summon_shards"), 0), 0)
 	inventory.essence = maxi(_int(inv.get("essence"), 0), 0)
 	inventory.scrolls_bought = maxi(_int(inv.get("scrolls_bought"), 0), 0)
+	# Saves from before potions keep -1: they get the starting potions.
+	if inv.has("potions"):
+		var potions := _array(inv.get("potions"))
+		for k in inventory.potions.size():
+			inventory.potions[k] = maxi(_int(potions[k], 0), 0) if k < potions.size() else 0
 	inventory.sort_mode = clampi(_int(inv.get("sort_mode"), 0), 0,
 			Inventory.SORT_NAMES.size() - 1) as Inventory.SortMode
 	inventory.next_acquired = maxi(_int(inv.get("next_acquired"), 1), 1)

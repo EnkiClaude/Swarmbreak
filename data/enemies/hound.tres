@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="EnemyType" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/config/enemy_type.gd" id="1_enemy_type"]
+[ext_resource type="Resource" path="res://data/effects/death_burst.tres" id="2_death"]
+
+[resource]
+script = ExtResource("1_enemy_type")
+display_name = "Gorehound"
+model = 6
+color = Color(0.3, 0.16, 0.13, 1)
+secondary_color = Color(0.17, 0.11, 0.1, 1)
+accent_color = Color(1, 0.35, 0.1, 1)
+walk_cycle_speed = 14.0
+walk_swing = 0.8
+max_health = 16.0
+knockback_resist = 0.0
+xp = 1.3
+body_radius = 0.38
+body_height = 0.9
+max_speed = 4.6
+acceleration = 20.0
+separation_radius = 0.85
+separation_strength = 6.0
+contact_dps = 7.0
+attack_reach = 0.25
+cast_shadow = false
+death_effect = ExtResource("2_death")
+charge_multiplier = 2.6
+charge_period = 3.2
+charge_time = 0.75
+charge_range = 16.0

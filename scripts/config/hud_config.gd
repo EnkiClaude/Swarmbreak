@@ -27,6 +27,8 @@ extends Resource
 @export var minimap_ring_color: Color = Color(0.55, 0.38, 0.2)
 @export var minimap_wall_color: Color = Color(0.85, 0.75, 0.55, 0.5)
 @export var minimap_camp_color: Color = Color(0.9, 0.3, 0.25)
+## Elite packs stand out on the minimap.
+@export var minimap_elite_color: Color = Color(1.0, 0.6, 0.15)
 @export var minimap_awake_color: Color = Color(1.0, 0.75, 0.2)
 @export var minimap_player_color: Color = Color(0.4, 0.9, 1.0)
 

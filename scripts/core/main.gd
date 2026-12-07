@@ -33,6 +33,8 @@ const LOCATION_MESSAGE_TIME := 2.0
 @export var set_list: SetList
 @export var active_list: ActiveSkillList
 @export var summon_config: SummonConfig
+@export var potion_config: PotionConfig
+@export var enemy_shot_config: EnemyShotConfig
 
 var combat: PlayerCombat
 var actives: ActiveSkills
@@ -48,6 +50,9 @@ var refinery: Refinery
 var save: SaveManager
 var quests: QuestLog
 var pets: PetSystem
+var potions: PotionBelt
+var enemy_shots: EnemyShots
+var _bursts: DeathBursts
 
 var _loot_rng := RandomNumberGenerator.new()
 var _gamepads := GamepadCompat.new()
@@ -84,6 +89,9 @@ func _ready() -> void:
 	progress.set_actives(active_list)
 	inventory = Inventory.new(loot_config.backpack_size)
 	inventory.sets = set_list
+	potions = PotionBelt.new(potion_config, inventory)
+	potions.drunk.connect(_on_potion_drunk)
+	potions.ran_out.connect(_on_potions_ran_out)
 	stats = PlayerStats.new(progress, skill_tree, inventory, progression_config, job_tree)
 	inventory.changed.connect(stats.recompute)
 	inventory.changed.connect(_dress_hero)
@@ -95,6 +103,11 @@ func _ready() -> void:
 	_corpses.setup(_swarm.config.enemy_types, feedback_config)
 	_swarm.setup(flow_half, _effects, _corpses, _max_sites(), boss_config.max_active)
 	_projectiles.setup(_player.config.bolt, _effects, flow_half)
+	enemy_shots = EnemyShots.new()
+	enemy_shots.name = "EnemyShots"
+	add_child(enemy_shots)
+	enemy_shots.setup(enemy_shot_config, _swarm.config.enemy_types, _effects)
+	_bursts = DeathBursts.new(_swarm.config.enemy_types, _effects, enemy_shot_config.burst_effect)
 	_numbers.setup(damage_numbers_config, _swarm)
 	_player.vitals.evaded.connect(func() -> void: _numbers.show_evade(_player.ground_position()))
 	_pillar_effect = _effects.register(feedback_config.pillar_effect)
@@ -108,6 +121,7 @@ func _ready() -> void:
 	actives = ActiveSkills.new(active_list, _player, _swarm, _effects, progress, stats)
 	camps.camp_cleared.connect(_on_camp_cleared)
 	camps.spawner_kill.connect(_on_spawner_kill)
+	camps.elite_woke.connect(_on_elite_woke)
 	world.location_entered.connect(_on_location_entered)
 	quests = QuestLog.new(quest_list)
 	quests.completed.connect(_on_quest_completed)
@@ -119,6 +133,9 @@ func _ready() -> void:
 	pets.evolved.connect(_on_pet_evolved)
 	world.space_entered.connect(pets.snap_to_player.unbind(1))
 	world.space_entered.connect(actives.clear.unbind(1))
+	world.space_entered.connect(func(space: int) -> void:
+		enemy_shots.clear()
+		enemy_shots.set_bounds(world.map.half_extent(space)))
 	summons = SummonSystem.new(summon_config, _swarm, bosses, boss_config, inventory, world,
 			_player, progress)
 	world.space_entered.connect(summons.reset.unbind(1))
@@ -137,6 +154,10 @@ func _ready() -> void:
 	_menu.egg_taken.connect(_on_egg_taken)
 	_menu.refined.connect(_on_refined)
 	_menu.setup_summons(summon_config)
+	_menu.setup_potions(potions, func() -> bool: return world.is_town())
+	_menu.setup_map(world)
+	_menu.travel_requested.connect(travel_to_region)
+	world.region_visited.connect(_on_region_visited)
 	_menu.summon_requested.connect(func() -> void: summon_boss())
 	var talisman_rules := TalismanRules.new(loot_config)
 	_menu.setup_talismans(talisman_rules)
@@ -155,6 +176,7 @@ func _ready() -> void:
 	_hud.setup_bosses_and_jobs(bosses, boss_config.display_name, job_tree)
 	_hud.setup_camera_and_skills(_camera_rig, combat)
 	_hud.setup_actives(actives, progress)
+	_hud.setup_potions(potions, inventory)
 	actives.cast.connect(func(_skill: int, _center: Vector2) -> void: _feedback.skill_cast())
 	actives.impact.connect(func(_skill: int, _center: Vector2, big: bool) -> void:
 			_feedback.skill_impact(big))
@@ -169,6 +191,7 @@ func _ready() -> void:
 	save.set_settings(settings)
 	quests.changed.connect(save.mark_dirty)
 	save.load_game()
+	potions.fill_starting()
 	_menu.setup_settings(settings)
 	_hud.set_ui_scale(settings.hud_scale)
 	settings.changed.connect(func() -> void:
@@ -264,6 +287,7 @@ func new_game() -> void:
 	save.erase()
 	progress.reset()
 	inventory.reset()
+	potions.fill_starting()
 	quests.reset()
 	stats.recompute()
 	_respawn()
@@ -300,6 +324,7 @@ func _process(delta: float) -> void:
 	var now := _swarm.now()
 	if alive:
 		_player.tick(dt, now)
+		potions.tick(dt, _player.vitals)
 	var player_pos := _player.ground_position()
 	camps.player_level = progress.level
 	_swarm.simulate(dt, player_pos, _player.config.radius, _player.config.lure.speed_multiplier)
@@ -309,9 +334,13 @@ func _process(delta: float) -> void:
 		pets.fight()
 	_projectiles.tick(dt, _swarm)
 	var dead := _swarm.resolve_deaths()
+	if alive:
+		_hurt_player(_bursts.burst(_swarm.state, dead, player_pos, _player.config.radius,
+				_swarm.damage_multiplier), now, dt)
 	camps.record_deaths(dead)
 	_roll_blessed_stones(dead)
 	_roll_summon_shards(dead)
+	_roll_potions(dead)
 	var xp := _swarm.last_xp * world.xp_multiplier()
 	progress.add_xp(xp)
 	pets.gain_kill_xp(xp)
@@ -319,6 +348,10 @@ func _process(delta: float) -> void:
 	if alive:
 		bosses.tick(dt, player_pos, _player.vitals)
 	_loot.tick(dt, player_pos)
+	var shot := enemy_shots.tick(dt, _swarm, player_pos, _player.config.radius,
+			_player.vitals if alive else null, _swarm.damage_multiplier)
+	if shot > 0.0:
+		_after_player_hurt(shot, dt)
 	_swarm.damage_multiplier = world.damage_multiplier()
 	_update_player_health(dt, now, alive)
 	_update_respawn(dt)
@@ -351,6 +384,23 @@ func _update_player_health(dt: float, now: float, alive: bool) -> void:
 		_on_player_died()
 
 
+## A blow outside contact (a burst): damage through armor, evasion and
+## dodging, with the usual flash and shake.
+func _hurt_player(amount: float, now: float, dt: float) -> void:
+	if amount <= 0.0:
+		return
+	var taken := _player.vitals.take_damage(amount, now)
+	if taken > 0.0:
+		_after_player_hurt(taken, dt)
+
+
+func _after_player_hurt(taken: float, dt: float) -> void:
+	_hud.flash_hurt(taken)
+	_feedback.player_hurt(taken, dt)
+	if _player.vitals.is_dead():
+		_on_player_died()
+
+
 func _on_player_died() -> void:
 	if _respawn_in >= 0.0:
 		return
@@ -367,7 +417,6 @@ func _update_respawn(dt: float) -> void:
 		_hud.toast("You wake up in %s" % world.location_name(), Color(0.75, 0.9, 1.0))
 
 
-## Loot by the camp's level; dungeons add drops, rarity and Geon.
 ## Drops by the camp's level: mostly Geon, now and then an item. Dungeons add
 ## drops, a minimum item rarity and bigger piles, more so in deeper rooms.
 func _on_camp_cleared(camp: int, at: Vector2, level: int, _had_boss: bool) -> void:
@@ -380,6 +429,12 @@ func _on_camp_cleared(camp: int, at: Vector2, level: int, _had_boss: bool) -> vo
 		amount += dungeon.extra_drops
 		min_rarity = _dungeon_rarity(dungeon, camp)
 		multiplier = _dungeon_geon(dungeon, camp)
+	var elites := world_config.elites
+	if elites != null and camps.sites.elite[camp] != 0:
+		amount += elites.extra_drops
+		min_rarity = mini(min_rarity + elites.rarity_bonus, loot_config.talisman_max_rarity)
+		multiplier *= elites.geon_multiplier
+		_hud.toast("Elite pack slain - extra loot!", elites.color)
 	_loot.drop_rewards(at, amount, level, min_rarity, multiplier, -1.0, world.item_level(level),
 			world.max_rarity())
 
@@ -401,11 +456,25 @@ func _on_spawner_kill(camp: int, at: Vector2, level: int) -> void:
 	var dungeon := world.dungeon()
 	if dungeon == null:
 		return
-	if _loot_rng.randf() < dungeon.spawner_drop_chance:
+	var chance := dungeon.spawner_drop_chance
+	if world_config.elites != null and camps.sites.elite[camp] != 0:
+		chance += world_config.elites.kill_drop_chance
+	if _loot_rng.randf() < chance:
 		_loot.drop_rewards(at, 1, level, _dungeon_rarity(dungeon, camp),
 				_dungeon_geon(dungeon, camp))
 	if _loot_rng.randf() < dungeon.spawner_geon_chance:
 		_loot.place_geon(1, at)
+
+
+## An elite pack woke: name its affix and monsters.
+func _on_elite_woke(camp: int) -> void:
+	var elites := world_config.elites
+	if elites == null:
+		return
+	var type_id := clampi(camps.sites.light_type[camp], 0, _swarm.config.enemy_types.size() - 1)
+	var monsters := _swarm.config.enemy_types[type_id].display_name
+	_hud.banner("ELITE PACK  -  %s %sS" % [elites.affix_name(camps.sites.elite[camp]).to_upper(),
+			monsters.to_upper()], elites.color, 2.0)
 
 
 func _on_location_entered(title: String, level: int, is_town: bool) -> void:
@@ -523,6 +592,54 @@ func _on_shard_picked_up() -> void:
 		_hud.banner("ENOUGH %sS TO SUMMON THE %s" % [summon_config.shard_name.to_upper(),
 				summon_config.boss_name.to_upper()], summon_config.color, 2.5)
 	_feedback.item_picked_up()
+
+
+## Kills now and then drop a potion straight into the belt.
+func _roll_potions(dead: int) -> void:
+	if dead <= 0:
+		return
+	var found := potions.roll_drops(dead)
+	for kind in found.size():
+		if found[kind] > 0:
+			_hud.toast("+%d %s%s" % [found[kind], potions.name_of(kind),
+					"s" if found[kind] > 1 else ""], potions.color_of(kind))
+
+
+## Fast travel from the MAP tab to a visited region (or town).
+func travel_to_region(region: int) -> bool:
+	var def := world_config.regions[region]
+	if _player.vitals.is_dead() or world.is_travelling():
+		return false
+	if not def.is_town and not progress.has_visited(region):
+		_hud.toast("Walk into %s once to travel there" % def.display_name, Color(1.0, 0.6, 0.4))
+		return false
+	if not world.travel_to_region(region):
+		return false
+	_hud.toast("Travelling to %s" % def.display_name, Color(0.75, 0.9, 1.0))
+	return true
+
+
+func _on_region_visited(region: int) -> void:
+	if progress.visit(region):
+		save.mark_dirty()
+		if not world_config.regions[region].is_town:
+			_hud.toast("%s added to your map" % world_config.regions[region].display_name,
+					Color(0.75, 0.9, 1.0))
+
+
+func _on_potion_drunk(kind: int, _amount: float) -> void:
+	var at := _player.ground_position()
+	_effects.spawn(_pillar_effect, Vector3(at.x, 0.0, at.y), 0.5)
+	_feedback.item_picked_up()
+	if kind == PotionBelt.Kind.HEALTH:
+		_hud.toast("%s (%d left)" % [potions.name_of(kind), inventory.potion_count(kind)],
+				potions.color_of(kind))
+
+
+func _on_potions_ran_out(kind: int) -> void:
+	_hud.toast("No %ss left - buy them in town (BAG)" % potions.name_of(kind),
+			Color(1.0, 0.6, 0.4))
+	_feedback.skill_locked()
 
 
 func _roll_blessed_stones(dead: int) -> void:

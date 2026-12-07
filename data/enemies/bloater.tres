@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="EnemyType" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/config/enemy_type.gd" id="1_enemy_type"]
+[ext_resource type="Resource" path="res://data/effects/death_burst.tres" id="2_death"]
+
+[resource]
+script = ExtResource("1_enemy_type")
+display_name = "Blightbloater"
+model = 8
+color = Color(0.3, 0.33, 0.2, 1)
+secondary_color = Color(0.22, 0.2, 0.14, 1)
+accent_color = Color(0.65, 1, 0.25, 1)
+walk_cycle_speed = 6.0
+walk_swing = 0.45
+max_health = 30.0
+knockback_resist = 0.4
+xp = 1.6
+body_radius = 0.45
+body_height = 1.2
+max_speed = 3.0
+acceleration = 10.0
+separation_radius = 0.95
+separation_strength = 6.0
+contact_dps = 5.0
+attack_reach = 0.2
+cast_shadow = false
+death_effect = ExtResource("2_death")
+burst_damage = 22.0
+burst_radius = 3.0

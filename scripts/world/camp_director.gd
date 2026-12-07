@@ -17,6 +17,8 @@ extends RefCounted
 signal camp_cleared(camp: int, at: Vector2, level: int, had_boss: bool)
 ## A spawner's monster died at `at`.
 signal spawner_kill(camp: int, at: Vector2, level: int)
+## An elite pack woke up (CampSites.elite is its affix).
+signal elite_woke(camp: int)
 
 ## Golden angle, for packing camp members in a sunflower spiral.
 const GOLDEN_ANGLE := 2.39996323
@@ -226,24 +228,42 @@ func _spawn_site(s: int, now: float) -> void:
 	var spiral := _config.member_spacing * SPIRAL_DENSITY
 	for k in range(first, first + sites.sizes[s]):
 		var offset := Vector2.from_angle(k * GOLDEN_ANGLE) * spiral * sqrt(k + 0.5)
-		if _spawn_member(s, false, center + offset) >= 0:
+		# An elite pack's first member (in the middle) is its champion.
+		if _spawn_member(s, false, center + offset, k == first) >= 0:
 			spawned += 1
 	sites.alive[s] = spawned
 
 
 ## Spawns one monster of site s (heavy by the site's chance). Returns its index.
-func _spawn_member(s: int, is_awake: bool, at: Vector2) -> int:
+func _spawn_member(s: int, is_awake: bool, at: Vector2, champion: bool = false) -> int:
 	var last := _swarm.config.enemy_types.size() - 1
 	var type_id := sites.heavy_type[s] if _rng.randf() < sites.heavy_chance[s] \
 			else sites.light_type[s]
+	if sites.special_type[s] >= 0 and _rng.randf() < sites.special_chance[s]:
+		type_id = sites.special_type[s]
 	type_id = clampi(type_id, 0, last)
 	var i := _swarm.spawn_at(at, type_id, s, is_awake)
 	if i >= 0:
 		_swarm.state.health[i] *= health_multiplier(sites.levels[s])
 		_swarm.state.speed_scale[i] = speed_multiplier(sites.levels[s])
+		if sites.elite[s] != 0:
+			_make_elite(i, sites.elite[s], champion)
 		if is_awake:
 			sites.alive[s] += 1
 	return i
+
+
+## Turns a fresh camp member into an elite one (or the pack's champion).
+func _make_elite(i: int, affix: int, champion: bool) -> void:
+	var elites := _config.elites
+	if elites == null:
+		return
+	var state := _swarm.state
+	state.health[i] *= elites.health_for(affix, champion)
+	state.power[i] = elites.damage_for(affix, champion)
+	state.speed_scale[i] *= elites.speed_for(affix)
+	state.scale[i] = elites.size_for(champion)
+	state.elite[i] = 2 if champion else 1
 
 
 func _spawn_boss(s: int) -> bool:
@@ -271,3 +291,5 @@ func _wake(s: int) -> void:
 	sites.awake[s] = 1
 	_swarm.state.camp_alarm[s] = 0
 	_swarm.wake_camp(s)
+	if sites.elite[s] != 0:
+		elite_woke.emit(s)

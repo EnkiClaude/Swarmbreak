@@ -17,6 +17,10 @@ extends Resource
 ## Swarm enemy types (SwarmConfig.enemy_types) of ordinary and heavy members.
 @export var enemy_type: int = 0
 @export var heavy_type: int = 1
+## A third kind with a trick of its own (charger, caster, exploder), and the
+## chance each member is one. -1: none.
+@export var special_type: int = -1
+@export var special_chance: float = 0.0
 ## Chance each camp member is heavy_type.
 @export var heavy_chance: float = 0.1
 ## The biggest this many camps get a boss at their center.

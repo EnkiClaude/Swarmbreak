@@ -27,6 +27,11 @@ var depth := PackedInt32Array()
 ## Swarm enemy types of ordinary and heavy members.
 var light_type := PackedInt32Array()
 var heavy_type := PackedInt32Array()
+## A third kind (-1: none) and the chance each member is one.
+var special_type := PackedInt32Array()
+var special_chance := PackedFloat32Array()
+## Elite pack affix (EliteConfig: 0 = ordinary camp).
+var elite := PackedByteArray()
 
 ## Runtime.
 var state := PackedByteArray()
@@ -57,6 +62,9 @@ func add(center: Vector2, members: int, level: int, heavy: float, boss: bool = f
 	depth.append(0)
 	light_type.append(0)
 	heavy_type.append(1)
+	special_type.append(-1)
+	special_chance.append(0.0)
+	elite.append(0)
 	state.append(State.DORMANT)
 	alive.append(members)
 	awake.append(0)
@@ -64,10 +72,14 @@ func add(center: Vector2, members: int, level: int, heavy: float, boss: bool = f
 	return centers.size() - 1
 
 
-## Which monsters site s spawns: light for most members, heavy by its chance.
-func set_types(s: int, light: int, heavy: int) -> void:
+## Which monsters site s spawns: light for most members, heavy by its
+## chance, special (if any) by its own.
+func set_types(s: int, light: int, heavy: int, special: int = -1,
+		special_odds: float = 0.0) -> void:
 	light_type[s] = light
 	heavy_type[s] = heavy
+	special_type[s] = special
+	special_chance[s] = special_odds if special >= 0 else 0.0
 
 
 ## Puts every site that isn't cleared back to dormant: its members left the

@@ -29,6 +29,9 @@ var attribute_points := 0
 var attributes: PackedInt32Array = []
 ## Null when the game has no attributes (some tests).
 var attribute_table: AttributeTable
+## Open-world regions the player has set foot in (indices), the places the
+## world map can travel to.
+var visited: PackedInt32Array = []
 
 var _config: ProgressionConfig
 var _tree: SkillTree
@@ -43,6 +46,18 @@ func _init(config: ProgressionConfig, tree: SkillTree, table: AttributeTable = n
 	attributes.resize(table.attributes.size() if table != null else 0)
 	attributes.fill(0)
 	attribute_points = table.starting_points if table != null else 0
+
+
+## Records a region as visited. Returns true the first time.
+func visit(region: int) -> bool:
+	if region < 0 or visited.has(region):
+		return false
+	visited.append(region)
+	return true
+
+
+func has_visited(region: int) -> bool:
+	return visited.has(region)
 
 
 func is_max_level() -> bool:
@@ -183,4 +198,5 @@ func reset() -> void:
 	attribute_points = attribute_table.starting_points if attribute_table != null else 0
 	job = -1
 	job_rank = 0
+	visited.clear()
 	job_changed.emit(job, job_rank)

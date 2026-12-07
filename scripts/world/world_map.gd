@@ -20,6 +20,8 @@ var overworld_sites: CampSites
 var dungeon_sites: Array[CampSites] = []
 ## Each dungeon's floor plan.
 var layouts: Array[DungeonLayout] = []
+## Rolls elites apart from placement, so they don't shift camps around.
+var _elite_rng := RandomNumberGenerator.new()
 
 
 func _init(p_config: WorldConfig) -> void:
@@ -74,6 +76,14 @@ func town_gate_position(d: int) -> Vector2:
 	return town_spawn() + Vector2(spread, -TOWN_GATE_DISTANCE)
 
 
+## Where fast travel to a region lands: the town square, or the region's
+## center (kept clear of camps).
+func waypoint(region: int) -> Vector2:
+	if config.regions[region].is_town:
+		return town_spawn()
+	return region_center(region)
+
+
 ## Where the player lands in the open world when leaving dungeon d.
 func gate_exit_point(d: int) -> Vector2:
 	return gate_position(d) + Vector2(0.0, GATE_STEP_OUT)
@@ -89,13 +99,27 @@ func arrival_point(d: int) -> Vector2:
 	return layouts[d].arrival()
 
 
+## Makes site s an elite pack (a random affix) by the elite chance.
+func _roll_elite(sites: CampSites, s: int, rng: RandomNumberGenerator, dungeon: bool) -> void:
+	var elites := config.elites
+	if elites == null:
+		return
+	var chance := elites.dungeon_chance if dungeon else elites.overworld_chance
+	if rng.randf() < chance:
+		sites.elite[s] = rng.randi_range(EliteConfig.Affix.SWIFT, EliteConfig.Affix.STALWART)
+
+
 func _generate() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = config.world_seed
+	_elite_rng.seed = config.world_seed + 7
 	overworld_sites = CampSites.new()
 	var keep_clear := PackedVector2Array()
 	for d in config.dungeons.size():
 		keep_clear.append(gate_position(d))
+	# Fast travel lands in the middle of a region.
+	for region in config.regions.size():
+		keep_clear.append(waypoint(region))
 	for region in config.regions.size():
 		_place_region_camps(region, rng, keep_clear)
 	for d in config.dungeons.size():
@@ -134,7 +158,10 @@ func _place_region_camps(region: int, rng: RandomNumberGenerator,
 	for k in placed.size():
 		var s := overworld_sites.add(placed[k], sizes[k], def.level, def.heavy_chance,
 				bosses.has(k), false, 0.0, config.camp_respawn_time)
-		overworld_sites.set_types(s, def.enemy_type, def.heavy_type)
+		if not bosses.has(k):
+			_roll_elite(overworld_sites, s, _elite_rng, false)
+		overworld_sites.set_types(s, def.enemy_type, def.heavy_type, def.special_type,
+				def.special_chance)
 
 
 ## The arena holds arena_camps camps spread over it (the first
@@ -186,8 +213,10 @@ func _dungeon_site(sites: CampSites, def: DungeonDef, at: Vector2, size: int, le
 	var s := sites.add(at, size, level, def.heavy_chance, boss, spawner,
 			def.spawner_interval if spawner else 0.0, def.camp_respawn_time,
 			def.instant_respawn and not spawner and not boss)
-	sites.set_types(s, def.enemy_type, def.heavy_type)
+	sites.set_types(s, def.enemy_type, def.heavy_type, def.special_type, def.special_chance)
 	sites.depth[s] = depth
+	if not boss and not spawner:
+		_roll_elite(sites, s, _elite_rng, true)
 
 
 

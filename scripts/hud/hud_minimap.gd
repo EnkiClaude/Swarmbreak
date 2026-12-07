@@ -35,6 +35,9 @@ static func draw(canvas: CanvasItem, center: Vector2, config: HudConfig, world: 
 				continue
 			var color := config.minimap_awake_color if sites.awake[camp] != 0 \
 					else config.minimap_camp_color
+			if sites.elite[camp] != 0:
+				color = config.minimap_elite_color
+				dot += 1.5
 			canvas.draw_circle(center + at, dot, color)
 		for gate in world.gate_positions():
 			var at := to_map(gate, player_pos, yaw, scale_factor)

@@ -10,6 +10,8 @@ extends Resource
 @export var grid_size: int = 3
 @export var regions: Array[RegionDef] = []
 @export var dungeons: Array[DungeonDef] = []
+## Elite packs (null: none).
+@export var elites: EliteConfig
 
 @export_group("Camps")
 ## Sleeping camps closer than this to the player exist in the swarm.
