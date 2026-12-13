@@ -70,7 +70,7 @@ func summon() -> bool:
 	var lvl := level()
 	var health := _swarm.type_max_health(config.boss_type) \
 			* (1.0 + _boss_config.health_growth * (lvl - 1)) * config.health_multiplier
-	var slot := _bosses.add(i, health)
+	var slot := _bosses.add(i, health, config.boss_move, config.escort_type)
 	if slot < 0:
 		_swarm.state.health[i] = 0.0
 		return false

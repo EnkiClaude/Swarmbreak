@@ -30,6 +30,7 @@ static func encode(progress: PlayerProgress, inventory: Inventory, zone_level: i
 			"attribute_points": progress.attribute_points,
 			"attributes": Array(progress.attributes),
 			"visited": Array(progress.visited),
+			"player_class": progress.player_class,
 		},
 		"inventory": {
 			"stones": inventory.stones,
@@ -69,6 +70,10 @@ static func decode(data: Dictionary, progress: PlayerProgress, inventory: Invent
 	progress.job = job if jobs != null and job >= 0 and job < jobs.jobs.size() else -1
 	progress.job_rank = clampi(_int(p.get("job_rank"), 0), 1, 2) if progress.job >= 0 else 0
 	_decode_attributes(p, progress)
+	var player_class := _int(p.get("player_class"), -1)
+	var class_count := progress.classes.classes.size() if progress.classes != null else 0
+	progress.player_class = player_class if player_class >= 0 and player_class < class_count \
+			else -1
 	progress.visited.clear()
 	for region in _array(p.get("visited")):
 		var r := _int(region, -1)

@@ -1,6 +1,6 @@
 class_name PlayerStats
 extends RefCounted
-## Current stat totals from level, attributes, skill ranks, job perks and
+## Current stat totals from level, attributes, skill ranks, job perks, class and
 ## equipped items.
 ## Systems read these through value() and multiplier(), and the current job
 ## perks through perks; call recompute() whenever the level, skills, job or
@@ -47,6 +47,10 @@ func recompute() -> void:
 	if perks != null:
 		for k in perks.stats.size():
 			totals[perks.stats[k]] += perks.values[k]
+	var class_def := _progress.current_class()
+	if class_def != null:
+		for k in mini(class_def.stats.size(), class_def.values.size()):
+			totals[class_def.stats[k]] += class_def.values[k]
 	totals[PlayerStat.Id.MAX_HEALTH] += _progression.health_per_level * (_progress.level - 1)
 	totals[PlayerStat.Id.MAX_MANA] += _progression.mana_per_level * (_progress.level - 1)
 	for stat in PlayerStat.COUNT:

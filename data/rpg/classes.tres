@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="ClassList" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/config/class_def.gd" id="1_class"]
+[ext_resource type="Script" path="res://scripts/config/class_list.gd" id="2_list"]
+[ext_resource type="Resource" path="res://data/effects/blade_ring.tres" id="3_blade"]
+
+[sub_resource type="Resource" id="Class_0"]
+script = ExtResource("1_class")
+display_name = "Mage"
+tag = "mage"
+description = "Arcane bolts from afar, lightning, fire and meteors. Big mana, fragile."
+color = Color(0.55, 0.75, 1, 1)
+attack = 0
+attack_name = "Arcane Bolts"
+stats = Array[int]([1, 7])
+values = PackedFloat32Array(30.0, 0.1)
+
+[sub_resource type="Resource" id="Class_1"]
+script = ExtResource("1_class")
+display_name = "Knight"
+tag = "knight"
+description = "Cleaves the pack in front, shrugs off blows and rallies with a war cry. Tough, close range."
+color = Color(0.95, 0.75, 0.4, 1)
+attack = 1
+attack_name = "Cleave"
+attack_interval_multiplier = 2.2
+attack_damage_multiplier = 2.4
+cleave_reach = 1.8
+cleave_radius = 2.8
+cleave_knockback = 3.0
+cleave_effect = ExtResource("3_blade")
+stats = Array[int]([0, 12, 2])
+values = PackedFloat32Array(60.0, 0.12, 2.0)
+
+[sub_resource type="Resource" id="Class_2"]
+script = ExtResource("1_class")
+display_name = "Archer"
+tag = "archer"
+description = "Arrows that pierce whole lines of enemies, volleys and arrow rain. Quick and evasive."
+color = Color(0.6, 0.95, 0.55, 1)
+attack = 2
+attack_name = "Piercing Arrows"
+attack_interval_multiplier = 0.9
+attack_damage_multiplier = 0.8
+arrow_pierce = 2
+arrow_burst_multiplier = 0.6
+stats = Array[int]([13, 4, 6])
+values = PackedFloat32Array(0.08, 0.06, 0.1)
+
+[resource]
+script = ExtResource("2_list")
+classes = Array[ExtResource("1_class")]([SubResource("Class_0"), SubResource("Class_1"), SubResource("Class_2")])
+default_class = 0

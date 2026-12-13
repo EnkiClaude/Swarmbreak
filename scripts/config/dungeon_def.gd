@@ -39,6 +39,8 @@ extends Resource
 ## chance each member is one. -1: none.
 @export var special_type: int = -1
 @export var special_chance: float = 0.0
+## The boss's second move (BossConfig.Move: 0 none).
+@export var boss_move: int = 0
 @export var heavy_chance: float = 0.25
 ## Monster contact damage multiplies by this on top of the level scaling.
 @export var damage_multiplier: float = 1.25

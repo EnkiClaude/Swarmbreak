@@ -1,7 +1,7 @@
 class_name CharacterPage
 extends RefCounted
-## The CHARACTER tab: job path, passive skills and active skills (learn and
-## raise grades with skill points) on the left; attributes (spend points
+## The CHARACTER tab: class (chosen once), job path, passive skills and the
+## class's active skills (learn and raise grades with skill points) on the left; attributes (spend points
 ## with + and +5), stat totals and New Game on the right.
 
 const PLUS_WIDTH := 64.0
@@ -29,7 +29,10 @@ func build(parent: Container, confirm_new_game: bool) -> Control:
 	parent.add_child(columns)
 	var left := MenuWidgets.column(columns)
 	var right := MenuWidgets.column(columns)
-	var focus := _build_job(left)
+	var focus := _build_class(left)
+	var job := _build_job(left)
+	if focus == null:
+		focus = job
 	var plus := _build_skills(left)
 	var learn := _build_actives(left)
 	if plus == null:
@@ -40,6 +43,36 @@ func build(parent: Container, confirm_new_game: bool) -> Control:
 	if focus != null:
 		return focus
 	return raise if raise != null else plus
+
+
+## The class: its name and attack once chosen; until then a button per
+## class (the default one is played meanwhile).
+func _build_class(parent: VBoxContainer) -> Control:
+	var list := _progress.classes
+	if list == null or list.classes.is_empty():
+		return null
+	parent.add_child(MenuWidgets.title("CLASS"))
+	var current := _progress.current_class()
+	if _progress.has_chosen_class():
+		parent.add_child(MenuWidgets.label("%s   (fire: %s)" % [current.display_name,
+				current.attack_name], MenuWidgets.SMALL_FONT + 2, current.color))
+		parent.add_child(MenuWidgets.label(current.description, MenuWidgets.SMALL_FONT - 2,
+				MenuWidgets.DIM_COLOR))
+		return null
+	parent.add_child(MenuWidgets.label("Choose your class. It's for good: it decides your " +
+			"attack and active skills. Until then you play a %s." % current.display_name,
+			MenuWidgets.SMALL_FONT - 2, MenuWidgets.DIM_COLOR))
+	var first: Control = null
+	for c in list.classes.size():
+		var def := list.classes[c]
+		var b := MenuWidgets.button("%s  -  %s" % [def.display_name.to_upper(), def.attack_name])
+		b.add_theme_color_override("font_color", def.color)
+		b.pressed.connect(_menu.choose_class.bind(c))
+		parent.add_child(b)
+		parent.add_child(MenuWidgets.label(def.description, MenuWidgets.SMALL_FONT - 2))
+		if first == null:
+			first = b
+	return first
 
 
 func _build_job(parent: VBoxContainer) -> Control:
@@ -108,6 +141,8 @@ func _build_actives(parent: VBoxContainer) -> Control:
 	parent.add_child(MenuWidgets.title("ACTIVE SKILLS   (buttons A, B, D-pad < >; keys 1-4)"))
 	var first: Control = null
 	for k in list.skills.size():
+		if not _progress.is_class_skill(k):
+			continue
 		var def := list.skills[k]
 		var grade := _progress.active_grade(k)
 		var row := HBoxContainer.new()

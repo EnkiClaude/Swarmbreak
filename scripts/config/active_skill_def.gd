@@ -4,19 +4,22 @@ extends Resource
 ## and how it grows with grades. Grade 1 is learned with a skill point at
 ## unlock_level; each further grade costs a point and needs grade_level_step
 ## more levels. Grades raise damage and radius and, every grades_per_count
-## grades, the count (chain jumps, meteors, ...). class_tag is for a class
-## system to come: which class may learn it ("any" for now).
+## grades, the count (chain jumps, meteors, arrows, ...). class_tag is the
+## class that learns it (ClassDef.tag, or "any"); each class has four, on the
+## four skill buttons in list order.
 
 enum Kind {
 	CHAIN,    ## Lightning striking the enemies in a circle ahead.
 	INFERNO,  ## Burning ground ahead that hurts what stands in it.
 	METEOR,   ## Meteors falling ahead after a short warning.
 	WHIRL,    ## A whirl of blades around the player for a while.
+	FAN,      ## A fan of count bolts (arrows) ahead, spread_degrees wide.
+	WAR_CRY,  ## Armor for duration and a share of health back.
 }
 
 @export var display_name: String = "Skill"
 @export_multiline var description: String = ""
-@export var class_tag: String = "any"
+@export var class_tag: String = "mage"
 @export var kind: Kind = Kind.CHAIN
 @export var unlock_level: int = 5
 @export var max_grade: int = 5
@@ -36,6 +39,12 @@ enum Kind {
 ## Burning ground and whirls last this long, hurting every tick_interval.
 @export var duration: float = 0.0
 @export var tick_interval: float = 0.5
+## FAN: how wide the fan of bolts is.
+@export var spread_degrees: float = 40.0
+## WAR_CRY: damage reduction for duration (grows like damage), and the
+## share of maximum health restored.
+@export var armor: float = 0.2
+@export var heal_fraction: float = 0.15
 ## Meteors land this long after the cast.
 @export var delay: float = 0.0
 @export var knockback: float = 4.0

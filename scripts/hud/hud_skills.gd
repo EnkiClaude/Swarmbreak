@@ -6,12 +6,14 @@ extends RefCounted
 ## (ActiveSkills) sit in a second column to its left, showing their grade, or
 ## the level they unlock at while locked.
 
-enum Glyph { BOLT, NOVA, LURE, DODGE, CHAIN, INFERNO, METEOR, WHIRL }
+## CHAIN onward follow ActiveSkillDef.Kind (CHAIN + kind).
+enum Glyph { BOLT, NOVA, LURE, DODGE, CHAIN, INFERNO, METEOR, WHIRL, FAN, WAR_CRY, CLEAVE }
 
 const LABEL_SIZE := 13
 const GLYPH_COLORS: Array[Color] = [Color(1.0, 0.6, 0.2), Color(0.5, 0.8, 1.0),
 		Color(1.0, 0.8, 0.3), Color(0.75, 1.0, 0.7), Color(0.6, 0.85, 1.0), Color(1.0, 0.45, 0.15),
-		Color(1.0, 0.3, 0.1), Color(0.95, 0.25, 0.2)]
+		Color(1.0, 0.3, 0.1), Color(0.95, 0.25, 0.2), Color(0.7, 1.0, 0.6), Color(1.0, 0.7, 0.35),
+		Color(0.9, 0.9, 0.95)]
 
 
 ## Top-left of the slot at row (0 = top) in a column of rows slots; column
@@ -104,6 +106,19 @@ static func _draw_glyph(canvas: CanvasItem, c: Vector2, r: float, glyph: Glyph) 
 				canvas.draw_arc(c, r * 0.8, a, a + 1.4, 10, color, 3.0, true)
 				canvas.draw_line(c + Vector2.from_angle(a + 1.4) * r * 0.8,
 						c + Vector2.from_angle(a + 1.2) * r * 1.05, color, 3.0, true)
+		Glyph.FAN:
+			for k in 3:
+				var dir := Vector2.from_angle(-PI * 0.5 + (k - 1) * 0.45)
+				canvas.draw_line(c - dir * r * 0.6, c + dir * r, color, 2.5, true)
+				canvas.draw_circle(c + dir * r, 2.5, color)
+		Glyph.WAR_CRY:
+			canvas.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.6, -r * 0.7),
+					c + Vector2(r * 0.6, -r * 0.7), c + Vector2(r * 0.5, r * 0.2),
+					c + Vector2(0.0, r * 0.85), c + Vector2(-r * 0.5, r * 0.2)]), color)
+		Glyph.CLEAVE:
+			canvas.draw_arc(c, r * 0.85, -2.4, -0.2, 14, color, 4.0, true)
+			canvas.draw_line(c + Vector2(-r * 0.5, r * 0.5), c + Vector2(r * 0.55, -r * 0.55),
+					color, 3.0, true)
 		Glyph.DODGE:
 			for k in 2:
 				var x := c.x - r * 0.6 + k * r * 0.7

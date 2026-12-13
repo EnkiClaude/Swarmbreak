@@ -3,13 +3,16 @@ extends RefCounted
 ## Level, XP and skill points, how many points sit in each skill, attribute
 ## points and how many sit in each attribute (AttributeTable), and the chosen
 ## job and its rank, and the grade of each active skill (ActiveSkillList; 0
-## = not learned). Skill points buy passive ranks and active grades alike.
+## = not learned), and the class (ClassList; -1 until chosen, playing the
+## default class meanwhile). Skill points buy passive ranks and active
+## grades alike; only the class's own active skills can be learned.
 ## Survives death and travel.
 
 signal leveled_up(level: int)
 signal job_changed(job: int, rank: int)
 signal skills_changed
 signal attributes_changed
+signal class_changed(player_class: int)
 
 var level := 1
 var xp := 0.0
@@ -29,6 +32,10 @@ var attribute_points := 0
 var attributes: PackedInt32Array = []
 ## Null when the game has no attributes (some tests).
 var attribute_table: AttributeTable
+## Index into ClassList.classes, or -1 before choosing (plays the default).
+var player_class := -1
+## Set by set_classes(); null when the game has no classes (some tests).
+var classes: ClassList
 ## Open-world regions the player has set foot in (indices), the places the
 ## world map can travel to.
 var visited: PackedInt32Array = []
@@ -46,6 +53,47 @@ func _init(config: ProgressionConfig, tree: SkillTree, table: AttributeTable = n
 	attributes.resize(table.attributes.size() if table != null else 0)
 	attributes.fill(0)
 	attribute_points = table.starting_points if table != null else 0
+
+
+func set_classes(list: ClassList) -> void:
+	classes = list
+
+
+## The class played now: the chosen one, or the default before choosing.
+func current_class() -> ClassDef:
+	if classes == null or classes.classes.is_empty():
+		return null
+	var c := player_class if player_class >= 0 else classes.default_class
+	return classes.classes[clampi(c, 0, classes.classes.size() - 1)]
+
+
+func has_chosen_class() -> bool:
+	return player_class >= 0
+
+
+## True if active skill `skill` belongs to the class played now.
+func is_class_skill(skill: int) -> bool:
+	if actives == null or skill < 0 or skill >= actives.skills.size():
+		return false
+	var tag := actives.skills[skill].class_tag
+	var def := current_class()
+	return tag == "any" or def == null or tag == def.tag
+
+
+## Chooses the class for good. Skill points in other classes' active skills
+## come back. Returns false if already chosen or out of range.
+func choose_class(index: int) -> bool:
+	if classes == null or player_class >= 0 or index < 0 or index >= classes.classes.size():
+		return false
+	player_class = index
+	if actives != null:
+		for k in active_grades.size():
+			if active_grades[k] > 0 and not is_class_skill(k):
+				skill_points += active_grades[k] * actives.grade_cost
+				active_grades[k] = 0
+	class_changed.emit(player_class)
+	skills_changed.emit()
+	return true
 
 
 ## Records a region as visited. Returns true the first time.
@@ -97,7 +145,7 @@ func level_for_grade(skill: int, grade: int) -> int:
 
 
 func can_raise_grade(skill: int) -> bool:
-	if actives == null or skill < 0 or skill >= active_grades.size():
+	if actives == null or skill < 0 or skill >= active_grades.size() or not is_class_skill(skill):
 		return false
 	var next := active_grades[skill] + 1
 	return next <= actives.skills[skill].max_grade and skill_points >= actives.grade_cost \
@@ -199,4 +247,6 @@ func reset() -> void:
 	job = -1
 	job_rank = 0
 	visited.clear()
+	player_class = -1
 	job_changed.emit(job, job_rank)
+	class_changed.emit(player_class)

@@ -276,7 +276,7 @@ func _spawn_boss(s: int) -> bool:
 	var health := _swarm.type_max_health(type_id) \
 			* (1.0 + _boss_config.health_growth * (sites.levels[s] - 1)) \
 			* gap_multiplier(sites.levels[s], _config.gap_health_per_level)
-	if _bosses.add(i, health) < 0:
+	if _bosses.add(i, health, sites.boss_move[s], sites.light_type[s]) < 0:
 		# No free boss slot: it stays an ordinary, if sturdy, camp member.
 		_swarm.state.health[i] = health
 	return true

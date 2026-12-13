@@ -234,10 +234,14 @@ func _draw_potions(at: Vector2) -> void:
 		x += font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL_TEXT_SIZE).x + 18.0
 
 
-## Job-choice, attribute-point and skill-point hints and the current quest
+## Class- and job-choice, attribute-point and skill-point hints and the current quest
 ## under the panel.
 func _draw_hints(at: Vector2) -> void:
 	var font := ThemeDB.fallback_font
+	if _progress.classes != null and not _progress.has_chosen_class():
+		draw_string(font, at, "Choose your class - open CHAR", HORIZONTAL_ALIGNMENT_LEFT, -1,
+				SMALL_TEXT_SIZE + 2, Color(1.0, 0.85, 0.35))
+		at.y += SMALL_TEXT_SIZE + 8.0
 	if _jobs != null and _progress.can_choose_job(_jobs):
 		draw_string(font, at, "Choose your path - open CHAR", HORIZONTAL_ALIGNMENT_LEFT, -1,
 				SMALL_TEXT_SIZE + 2, Color(1.0, 0.85, 0.35))
@@ -295,7 +299,8 @@ func _draw_skills() -> void:
 	var lure_ready := _combat.lure_cooldown.progress() if pc.lure != null else 0.0
 	var lure_usable := pc.lure != null and mana >= pc.lure.mana_cost
 	HudSkills.draw_slot(self, config, HudSkills.slot_position(config, size, 0, SKILL_ROWS),
-			HudSkills.Glyph.BOLT, "X", 1.0, true)
+			HudSkills.Glyph.CLEAVE if _combat.attack() == ClassDef.Attack.CLEAVE
+			else HudSkills.Glyph.BOLT, "X", 1.0, true)
 	HudSkills.draw_slot(self, config, HudSkills.slot_position(config, size, 1, SKILL_ROWS),
 			HudSkills.Glyph.NOVA, "RB", _combat.nova_cooldown.progress(),
 			mana >= pc.nova.mana_cost)
@@ -305,14 +310,16 @@ func _draw_skills() -> void:
 			HudSkills.Glyph.DODGE, "LT", _player.dash_cooldown.progress(), true)
 	if _actives == null:
 		return
-	for k in mini(_actives.list.skills.size(), ACTIVE_BUTTONS.size()):
-		var def := _actives.list.skills[k]
-		var grade := _actives.grade(k)
+	for k in mini(_actives.slots.size(), ACTIVE_BUTTONS.size()):
+		var skill := _actives.slots[k]
+		var def := _actives.list.skills[skill]
+		var grade := _actives.grade(skill)
 		var locked := grade <= 0
 		var corner := ("Lv%d" % def.unlock_level) if locked else ("G%d" % grade)
 		HudSkills.draw_slot(self, config, HudSkills.slot_position(config, size, k, SKILL_ROWS, 1),
 				(HudSkills.Glyph.CHAIN + def.kind) as HudSkills.Glyph, ACTIVE_BUTTONS[k],
-				_actives.cooldowns[k].progress(), locked or mana >= def.mana_cost, corner, locked)
+				_actives.cooldowns[skill].progress(), locked or mana >= def.mana_cost, corner,
+				locked)
 
 
 func _draw_boss_bar() -> void:

@@ -13,11 +13,12 @@ func test_active_skills_unlock_by_level_and_grade_up_with_points() -> void:
 	var progress := _progress()
 	var list := progress.actives
 	check(list.skills.size() >= 4, "four active skills")
-	var last_unlock := 0
+	var last_unlock := {}
 	for def in list.skills:
-		check(def.unlock_level > last_unlock, "%s unlocks later than the one before" %
+		var before: int = last_unlock.get(def.class_tag, 0)
+		check(def.unlock_level > before, "%s unlocks later than its class's one before" %
 				def.display_name)
-		last_unlock = def.unlock_level
+		last_unlock[def.class_tag] = def.unlock_level
 	var def := list.skills[0]
 	progress.skill_points = 10
 	progress.level = def.unlock_level - 1

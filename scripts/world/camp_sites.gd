@@ -32,6 +32,8 @@ var special_type := PackedInt32Array()
 var special_chance := PackedFloat32Array()
 ## Elite pack affix (EliteConfig: 0 = ordinary camp).
 var elite := PackedByteArray()
+## The boss's second move (BossConfig.Move), for boss sites.
+var boss_move := PackedByteArray()
 
 ## Runtime.
 var state := PackedByteArray()
@@ -65,6 +67,7 @@ func add(center: Vector2, members: int, level: int, heavy: float, boss: bool = f
 	special_type.append(-1)
 	special_chance.append(0.0)
 	elite.append(0)
+	boss_move.append(0)
 	state.append(State.DORMANT)
 	alive.append(members)
 	awake.append(0)
