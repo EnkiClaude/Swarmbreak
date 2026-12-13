@@ -242,9 +242,12 @@ func test_quests_count_only_what_they_ask_for() -> void:
 		_quest(QuestDef.Goal.VISIT_REGION, 1, 7),
 	]), progress)
 	var done := []
-	quests.completed.connect(func(q: int) -> void:
+	# Disconnected at the end: the lambda holds quests, which would otherwise
+	# keep itself (and its resources) alive.
+	var on_done := func(q: int) -> void:
 		done.append(q)
-		quests.claim(q))
+		quests.claim(q)
+	quests.completed.connect(on_done)
 	quests.on_camp_cleared(5)
 	quests.on_camp_cleared(-1)
 	check_eq(quests.progress[0], 0, "camps elsewhere don't count")
@@ -265,6 +268,7 @@ func test_quests_count_only_what_they_ask_for() -> void:
 	quests.sync()
 	check_eq(done, [0, 1, 2, 3, 4], "reaching the level finishes it, and the region was visited")
 	check_eq(quests.current(), -1, "the chain is done")
+	quests.completed.disconnect(on_done)
 
 
 func test_longer_chains_load_older_quest_saves() -> void:
