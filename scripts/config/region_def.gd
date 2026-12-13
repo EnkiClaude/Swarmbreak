@@ -21,6 +21,8 @@ extends Resource
 ## chance each member is one. -1: none.
 @export var special_type: int = -1
 @export var special_chance: float = 0.0
+## The boss's second move (BossConfig.Move: 0 none).
+@export var boss_move: int = 0
 ## Chance each camp member is heavy_type.
 @export var heavy_chance: float = 0.1
 ## The biggest this many camps get a boss at their center.

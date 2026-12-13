@@ -8,7 +8,7 @@ const SCALE_BUTTON_WIDTH := 90.0
 const CONTROLS: Array = [
 	["Move", "Left stick", "WASD / arrows"],
 	["Turn camera", "Right stick", "Mouse (click, Esc frees)"],
-	["Fire bolts", "X or RT (hold)", "Left mouse (hold)"],
+	["Attack", "X or RT (hold)", "Left mouse (hold)"],
 	["Frost Nova", "RB", "Q / right mouse"],
 	["Lure", "LB", "E"],
 	["Dodge", "LT", "Space / Shift"],

@@ -94,6 +94,8 @@ func _run() -> void:
 	await _scenario_async("the settings tab scales the HUD and lists the controls", _settings_tab)
 	await _scenario_async("D-pad up drinks a health potion; town sells more", _potions)
 	await _scenario_async("the map tab travels to a visited region", _map_travel)
+	await _scenario_async("each class's fire button attacks its own way", _class_attacks)
+	await _scenario_async("finishing a quest pays its gifts and starts the next", _quest_chain)
 	await _scenario_async("dying sends the player back to town", _death_returns_to_town)
 	await _scenario_async("New Game erases the save and starts over", _new_game)
 
@@ -1284,7 +1286,24 @@ func _active_skills() -> void:
 	_check(actives.damage_for(0) > grade_one, "a higher grade hits harder")
 	_check(actives.count_for(0) > actives.list.skills[0].count, "and strikes more")
 	progress.active_grades.fill(1)
-	for k in actives.list.skills.size():
+	for c in progress.classes.classes.size():
+		await _class_skills(progress, actives, c)
+	progress.player_class = -1
+	progress.class_changed.emit(-1)
+	await _frames(200)
+	_check(actives.active_zones() == 0, "burning ground, whirls and meteors end")
+	progress.active_grades.fill(0)
+	_swarm.state.clear()
+
+
+## Every skill of class c, cast from its button.
+func _class_skills(progress: PlayerProgress, actives: ActiveSkills, c: int) -> void:
+	progress.player_class = c
+	progress.class_changed.emit(c)
+	await _frames(2)
+	_check(actives.slots.size() == 4, "class %d has four skills on the buttons" % c)
+	for button in actives.slots.size():
+		var k := actives.slots[button]
 		# A pack straight ahead, where the skill lands.
 		_swarm.state.clear()
 		actives.clear()
@@ -1292,7 +1311,8 @@ func _active_skills() -> void:
 		_player.vitals.mana = _player.vitals.max_mana
 		var def := actives.list.skills[k]
 		var aim := _player.aim_direction
-		var ahead := _player.ground_position() + Vector2(aim.x, aim.z) * def.reach
+		var reach := 5.0 if def.kind == ActiveSkillDef.Kind.FAN else def.reach
+		var ahead := _player.ground_position() + Vector2(aim.x, aim.z) * reach
 		for n in 12:
 			_swarm.spawn_at(ahead + Vector2.from_angle(n * 0.6) * 1.2, 0, -1, true)
 		# Only the test's pack (no camp): nearby camps may stream in meanwhile.
@@ -1300,23 +1320,22 @@ func _active_skills() -> void:
 		var mana_before := _player.vitals.mana
 		# Pressed like a player would: the cast lands inside the frame's damage window.
 		var press := InputEventAction.new()
-		press.action = ActiveSkills.ACTIONS[k]
+		press.action = ActiveSkills.ACTIONS[button]
 		press.pressed = true
 		Input.parse_input_event(press)
 		await _frames(2)
 		var release := InputEventAction.new()
-		release.action = ActiveSkills.ACTIONS[k]
+		release.action = ActiveSkills.ACTIONS[button]
 		Input.parse_input_event(release)
 		_check(_player.vitals.mana < mana_before, "%s casts and costs mana" % def.display_name)
+		if def.kind == ActiveSkillDef.Kind.WAR_CRY:
+			_check(_player.vitals.bonus_armor > 0.0, "%s hardens the armor" % def.display_name)
 		await _frames(70)
 		var health_after := _pack_health()
-		_check(health_after < health_before - 1.0,
-				"%s hurt the pack (%.0f -> %.0f)" % [def.display_name, health_before, health_after])
+		if def.kind != ActiveSkillDef.Kind.WAR_CRY:
+			_check(health_after < health_before - 1.0, "%s hurt the pack (%.0f -> %.0f)" % [
+					def.display_name, health_before, health_after])
 		_check(not actives.is_ready(k), "%s is on cooldown" % def.display_name)
-	await _frames(200)
-	_check(actives.active_zones() == 0, "burning ground, whirls and meteors end")
-	progress.active_grades.fill(0)
-	_swarm.state.clear()
 
 
 func _summon_boss() -> void:
@@ -1464,3 +1483,60 @@ func _map_travel() -> void:
 			"at the region's waypoint")
 	_go_to_town()
 	await _frames(3)
+
+
+func _class_attacks() -> void:
+	var progress := _main_var("progress") as PlayerProgress
+	var combat := _main_var("combat") as PlayerCombat
+	_go_to_town()
+	await _frames(3)
+	for c in progress.classes.classes.size():
+		var def := progress.classes.classes[c]
+		progress.player_class = c
+		progress.class_changed.emit(c)
+		await _frames(2)
+		_check(combat.attack() == def.attack, "%s attacks with %s" % [def.display_name,
+				def.attack_name])
+		var aim := Vector2(_player.aim_direction.x, _player.aim_direction.z)
+		var reach := def.cleave_reach if def.attack == ClassDef.Attack.CLEAVE else 7.0
+		_place_pack(_player.ground_position() + aim * reach, 1.2, 20)
+		var before := _pack_health()
+		Input.action_press("attack_fire")
+		await _frames(40)
+		Input.action_release("attack_fire")
+		await _frames(10)
+		_check(_pack_health() < before - 1.0, "%s's attack hurt the pack (%.0f -> %.0f)" % [
+				def.display_name, before, _pack_health()])
+	progress.player_class = -1
+	progress.class_changed.emit(-1)
+	_swarm.state.clear()
+	await _frames(2)
+
+
+func _quest_chain() -> void:
+	var quests := _main_var("quests") as QuestLog
+	var inventory := _main_var("inventory") as Inventory
+	quests.reset()
+	# Claim the egg quest the way the PET tab would, then the chain begins.
+	var egg := 0
+	for k in quests.list.quests[egg].target:
+		quests.on_camp_cleared(-1)
+	_check(quests.reward_waiting(egg), "the egg quest is done")
+	quests.claim(egg)
+	var q := quests.current()
+	var def := quests.list.quests[q]
+	_check(def.goal == QuestDef.Goal.CLEAR_CAMPS and def.region >= 0, "next: a region's camps")
+	var geon := inventory.stones
+	for k in def.target:
+		quests.on_camp_cleared(def.region)
+	await _frames(2)
+	_check(quests.current() > q, "the quest finished and the next began")
+	_check(inventory.stones >= geon + def.geon, "its Geon was paid (%d -> %d)" % [geon,
+			inventory.stones])
+	_check(_hud_text_has_quest(), "the HUD shows the new quest")
+	quests.reset()
+
+
+func _hud_text_has_quest() -> bool:
+	var quests := _main_var("quests") as QuestLog
+	return quests.current() >= 0 and quests.summary(quests.current()) != ""

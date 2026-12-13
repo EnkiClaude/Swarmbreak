@@ -14,6 +14,8 @@ extends Resource
 @export var boss_type: int = 2
 @export var escort_type: int = 1
 @export var escort_count: int = 40
+## Its second move (BossConfig.Move), between slams.
+@export var boss_move: int = 3
 ## Its health is a camp boss's at the same level times this.
 @export var health_multiplier: float = 10.0
 ## Distance from the player it appears at, and how far its escort spreads.

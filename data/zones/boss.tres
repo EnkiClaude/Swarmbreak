@@ -1,7 +1,9 @@
-[gd_resource type="Resource" script_class="BossConfig" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="BossConfig" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/config/boss_config.gd" id="1_boss"]
 [ext_resource type="Resource" path="res://data/effects/boss_telegraph.tres" id="2_telegraph"]
+[ext_resource type="Resource" path="res://data/effects/meteor_warning.tres" id="3_warning"]
+[ext_resource type="Resource" path="res://data/effects/bolt_burst.tres" id="4_burst"]
 
 [resource]
 script = ExtResource("1_boss")
@@ -15,6 +17,30 @@ slam_windup = 1.1
 slam_cooldown = 4.0
 slam_damage = 32.0
 telegraph_effect = ExtResource("2_telegraph")
+move_names = PackedStringArray("", "Summon", "Charge", "Eruption", "Shot Nova")
+move_cooldown = 7.0
+move_range = 18.0
+summon_count = 5
+summon_health_share = 0.04
+summon_radius = 3.0
+charge_windup = 0.8
+charge_speed = 16.0
+charge_time = 0.7
+charge_damage = 26.0
+charge_hit_radius = 1.6
+eruption_count = 3
+eruption_radius = 2.6
+eruption_spread = 4.0
+eruption_windup = 1.1
+eruption_damage = 30.0
+nova_windup = 0.6
+nova_shots = 16
+nova_shot_damage = 14.0
+nova_shot_speed = 9.0
+nova_shot_range = 20.0
+nova_shot_color = Color(1, 0.35, 0.2, 1)
+move_telegraph_effect = ExtResource("3_warning")
+summon_effect = ExtResource("4_burst")
 extra_drops = 2
 min_drop_rarity = 2
 geon = 12

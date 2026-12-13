@@ -160,6 +160,8 @@ func _place_region_camps(region: int, rng: RandomNumberGenerator,
 				bosses.has(k), false, 0.0, config.camp_respawn_time)
 		if not bosses.has(k):
 			_roll_elite(overworld_sites, s, _elite_rng, false)
+		else:
+			overworld_sites.boss_move[s] = def.boss_move
 		overworld_sites.set_types(s, def.enemy_type, def.heavy_type, def.special_type,
 				def.special_chance)
 
@@ -215,6 +217,8 @@ func _dungeon_site(sites: CampSites, def: DungeonDef, at: Vector2, size: int, le
 			def.instant_respawn and not spawner and not boss)
 	sites.set_types(s, def.enemy_type, def.heavy_type, def.special_type, def.special_chance)
 	sites.depth[s] = depth
+	if boss:
+		sites.boss_move[s] = def.boss_move
 	if not boss and not spawner:
 		_roll_elite(sites, s, _elite_rng, true)
 

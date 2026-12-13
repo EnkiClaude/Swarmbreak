@@ -63,7 +63,8 @@ data/               Tuning resources (.tres). Edit these to tune the game.
   world/            The open world: regions, dungeons, camp streaming.
   zones/            Camp bosses.
     themes/         One ZoneTheme per look: floor, walls, props, fog, light.
-  rpg/              XP curve, skill tree, jobs, loot tables, affixes, refining.
+  rpg/              XP curve, skill tree, classes, active skills, jobs, quests,
+                    loot tables, affixes, refining.
   effects/          One EffectType per pooled visual effect.
 scenes/main.tscn    Arena scene.
 scripts/
@@ -79,9 +80,12 @@ scripts/
   boss/             BossSystem: camp bosses, telegraphed ground slam.
   hud/              Character panel, round minimap, skill column, pickup
                     messages, hurt flash.
-  rpg/              Stats, XP, levels, jobs, items, rolls, inventory, Refinery.
+  rpg/              Stats, XP, levels, classes, jobs, items, rolls, inventory,
+                    Refinery, potions.
+  quest/            QuestLog: the quest chain's progress.
   loot/             Ground loot: drops, magnet, pickup.
-  ui/               Character screen: CHARACTER tab (path, skills, totals),
+  ui/               Character screen: CHARACTER tab (class, path, skills,
+                    totals),
                     INVENTORY tab (backpack, details/compare/refine,
                     equipped), ENCHANT tab (talismans, essence), PET tab,
                     MAP tab (fast travel), SETTINGS tab (HUD scale,
@@ -252,8 +256,22 @@ Each unlocks at a level and is learned and raised through grades with skill
 points on the character screen (`PlayerProgress.active_grades`); grades add
 damage, radius and counts (chain strikes, meteors) or duration. Burning
 ground, whirls and meteors are zones in fixed arrays, damaging through
-`damage_circle()` between `simulate()` and `resolve_deaths()`. `class_tag`
-is reserved for a class system to come.
+`damage_circle()` between `simulate()` and `resolve_deaths()`. Each skill
+belongs to a class (`class_tag`); the four buttons hold the played class's
+four (`ActiveSkills.slots`), and skills are indexed by their place in the
+whole list everywhere else (grades, cooldowns, signals).
+
+Classes (`data/rpg/classes.tres`, `ClassList`/`ClassDef`): Mage, Knight
+and Archer, chosen once on the CHARACTER tab (`PlayerProgress.player_class`,
+saved; -1 plays `default_class`, the Mage, so older saves get to choose).
+A class sets the fire button's attack (`ClassDef.Attack`, run by
+`PlayerCombat`: Mage bolts, a Knight melee cleave, Archer arrows that pierce
+with smaller bursts), adds stats like job perks, and decides which active
+skills can be learned; choosing refunds points spent on other classes'
+skills. Knight skills: Shield Bash, War Cry (`WAR_CRY`: armor and a heal),
+Whirlwind, Earthshaker. Archer: Multishot (`FAN`: a fan of bolts), Barbed
+Trap, Piercing Shot, Rain of Arrows. The nova, lure and dodge belong to
+every class. Jobs stay open to every class.
 
 Jobs (`data/rpg/jobs.tres`): at `unlock_level` the player picks a path on
 the character screen (permanent); at `rank2_level` it promotes. A rank's
@@ -287,6 +305,18 @@ plus a flat amount, with a short cooldown. Counts live in
 older saves get `starting_count`). Monsters drop them now and then; the
 INVENTORY tab sells them in town only, priced by level.
 
+Quests (`data/rpg/quests.tres`, `QuestList`/`QuestDef`, `QuestLog`): one
+chain, one quest at a time, walking the player from level 1 to 80: the
+egg quest first (its reward is picked on the PET tab), then a region's
+camps (`CLEAR_CAMPS` with a `region`), a level to reach before each
+dungeon (`REACH_LEVEL`), the dungeon's boss (`SLAY_DUNGEON_BOSS`) and
+elite packs (`SLAY_ELITES`). Gameplay reports events
+(`on_camp_cleared(region)`, `on_dungeon_boss()`, `on_elite_cleared()`,
+`on_region_visited()`); `sync()` checks level and visit goals against the
+player. `GIFTS` quests pay at once (Geon, XP as a share of a level,
+potions, an item dropped at the player's feet) and the next quest starts.
+The HUD and the MAP tab show the current quest; the map marks its region.
+
 Refining (`Refinery`): Geon (from drops and salvaging) buys an
 attempt to raise an item one level, +0 to +10, each level adding
 `upgrade_bonus_per_level` to all its stats. Odds fall steeply per level
@@ -317,8 +347,15 @@ enemy types) at their center. A boss is an ordinary swarm enemy in a boss
 slot: `SwarmState.boss_index[slot]` tracks its current index through
 compaction, so never cache a boss's enemy index across frames. Slots are
 reused once a boss dies or streams out. `BossSystem` runs the slam: stun,
-telegraph ring for `slam_windup`, then damage inside `slam_radius`. Killing
-one drops rare loot and a pile of Geon.
+telegraph ring for `slam_windup`, then damage inside `slam_radius`. Between
+slams, a boss with a second move (`BossConfig.Move`, from
+`RegionDef`/`DungeonDef.boss_move` via `CampSites.boss_move`; every dungeon
+boss and the bigger regions' bosses) uses it every `move_cooldown`: SUMMON
+calls awake adds that belong to no camp, CHARGE braces then rushes at the
+player, ERUPTION bursts under and around the player after a telegraph, and
+SHOT_NOVA fires a ring of `EnemyShots`. Moves damage the player through
+`slammed` and scale with the place's monster damage (the slam stays flat).
+Killing one drops rare loot and a pile of Geon.
 
 The summonable boss (`data/zones/summon.tres`, `SummonConfig`, run by
 `SummonSystem`): any monster may drop a Sigil Shard
@@ -425,7 +462,7 @@ run, except errors from the headless dummy renderer.
 |-----------------|---------------------|-------------------|
 | Move            | Left stick          | WASD / arrows     |
 | Turn camera     | Right stick         | Mouse (click to capture, Esc frees) |
-| Fire bolts      | X or RT (hold)      | Left mouse (hold) |
+| Attack (class)  | X or RT (hold)      | Left mouse (hold) |
 | Frost Nova      | RB                  | Q / right mouse   |
 | Lure            | LB                  | E                 |
 | Dodge           | LT                  | Space / Shift     |

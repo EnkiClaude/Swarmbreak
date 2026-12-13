@@ -32,6 +32,7 @@ const LOCATION_MESSAGE_TIME := 2.0
 @export var quest_list: QuestList
 @export var set_list: SetList
 @export var active_list: ActiveSkillList
+@export var class_list: ClassList
 @export var summon_config: SummonConfig
 @export var potion_config: PotionConfig
 @export var enemy_shot_config: EnemyShotConfig
@@ -87,6 +88,7 @@ func _ready() -> void:
 	var flow_half := _swarm.config.flow_half_extent
 	progress = PlayerProgress.new(progression_config, skill_tree, attribute_table)
 	progress.set_actives(active_list)
+	progress.set_classes(class_list)
 	inventory = Inventory.new(loot_config.backpack_size)
 	inventory.sets = set_list
 	potions = PotionBelt.new(potion_config, inventory)
@@ -114,16 +116,21 @@ func _ready() -> void:
 	bosses = BossSystem.new(boss_config, _swarm, _effects)
 	bosses.slammed.connect(_on_boss_slammed)
 	bosses.boss_killed.connect(_on_boss_killed)
+	bosses.shots = enemy_shots
+	bosses.move_started.connect(_on_boss_move)
 	world = WorldDirector.new(world_config, _swarm, bosses, boss_config, _scenery,
 			_environment.environment, _sun)
 	camps = world.camps
 	combat = PlayerCombat.new(_player, _swarm, _projectiles, _effects, camps, stats)
 	actives = ActiveSkills.new(active_list, _player, _swarm, _effects, progress, stats)
+	actives.projectiles = _projectiles
+	combat.set_class(progress.current_class())
+	progress.class_changed.connect(_on_class_changed)
 	camps.camp_cleared.connect(_on_camp_cleared)
 	camps.spawner_kill.connect(_on_spawner_kill)
 	camps.elite_woke.connect(_on_elite_woke)
 	world.location_entered.connect(_on_location_entered)
-	quests = QuestLog.new(quest_list)
+	quests = QuestLog.new(quest_list, progress)
 	quests.completed.connect(_on_quest_completed)
 	pets = PetSystem.new()
 	pets.name = "Pet"
@@ -155,7 +162,7 @@ func _ready() -> void:
 	_menu.refined.connect(_on_refined)
 	_menu.setup_summons(summon_config)
 	_menu.setup_potions(potions, func() -> bool: return world.is_town())
-	_menu.setup_map(world)
+	_menu.setup_map(world, quests)
 	_menu.travel_requested.connect(travel_to_region)
 	world.region_visited.connect(_on_region_visited)
 	_menu.summon_requested.connect(func() -> void: summon_boss())
@@ -192,6 +199,8 @@ func _ready() -> void:
 	quests.changed.connect(save.mark_dirty)
 	save.load_game()
 	potions.fill_starting()
+	quests.sync()
+	_apply_class()
 	_menu.setup_settings(settings)
 	_hud.set_ui_scale(settings.hud_scale)
 	settings.changed.connect(func() -> void:
@@ -263,6 +272,7 @@ func _jump_from_url() -> void:
 func _connect_autosave() -> void:
 	progress.leveled_up.connect(save.mark_dirty.unbind(1))
 	progress.job_changed.connect(save.mark_dirty.unbind(2))
+	progress.class_changed.connect(save.mark_dirty.unbind(1))
 	progress.skills_changed.connect(save.mark_dirty)
 	progress.attributes_changed.connect(save.mark_dirty)
 	inventory.changed.connect(save.mark_dirty)
@@ -289,6 +299,7 @@ func new_game() -> void:
 	inventory.reset()
 	potions.fill_starting()
 	quests.reset()
+	quests.sync()
 	stats.recompute()
 	_respawn()
 	save.save_now()
@@ -346,7 +357,7 @@ func _process(delta: float) -> void:
 	pets.gain_kill_xp(xp)
 	camps.tick(player_pos)
 	if alive:
-		bosses.tick(dt, player_pos, _player.vitals)
+		bosses.tick(dt, player_pos, _player.vitals, _swarm.damage_multiplier)
 	_loot.tick(dt, player_pos)
 	var shot := enemy_shots.tick(dt, _swarm, player_pos, _player.config.radius,
 			_player.vitals if alive else null, _swarm.damage_multiplier)
@@ -420,7 +431,7 @@ func _update_respawn(dt: float) -> void:
 ## Drops by the camp's level: mostly Geon, now and then an item. Dungeons add
 ## drops, a minimum item rarity and bigger piles, more so in deeper rooms.
 func _on_camp_cleared(camp: int, at: Vector2, level: int, _had_boss: bool) -> void:
-	quests.on_camp_cleared()
+	quests.on_camp_cleared(world.map.region_at(at) if world.space == WorldMap.OVERWORLD else -1)
 	var amount := _loot_rng.randi_range(loot_config.camp_drop_min, loot_config.camp_drop_max)
 	var min_rarity := 0
 	var multiplier := 1.0
@@ -435,6 +446,7 @@ func _on_camp_cleared(camp: int, at: Vector2, level: int, _had_boss: bool) -> vo
 		min_rarity = mini(min_rarity + elites.rarity_bonus, loot_config.talisman_max_rarity)
 		multiplier *= elites.geon_multiplier
 		_hud.toast("Elite pack slain - extra loot!", elites.color)
+		quests.on_elite_cleared()
 	_loot.drop_rewards(at, amount, level, min_rarity, multiplier, -1.0, world.item_level(level),
 			world.max_rarity())
 
@@ -495,6 +507,8 @@ func _on_boss_killed(slot: int, at: Vector2) -> void:
 	var growth := 1.0 + loot_config.geon_growth_per_level * (level - 1)
 	_loot.place_geon(roundi(boss_config.geon * growth), at)
 	var dungeon := world.dungeon()
+	if dungeon != null:
+		quests.on_dungeon_boss(world.space)
 	if dungeon != null and set_list != null and dungeon.set_index >= 0 \
 			and dungeon.set_index < set_list.sets.size() \
 			and _loot_rng.randf() < set_list.boss_drop_chance:
@@ -508,6 +522,30 @@ func _on_boss_slammed(_center: Vector2, _inside: bool, damage: float) -> void:
 		_hud.flash_hurt(damage)
 		if _player.vitals.is_dead():
 			_on_player_died()
+
+
+## A boss's second move: name it, and shake for a summon.
+func _on_boss_move(_slot: int, move: int, _center: Vector2) -> void:
+	_hud.toast("%s: %s!" % [boss_config.display_name, bosses.move_name(move).to_upper()],
+			Color(1.0, 0.55, 0.35))
+	if move == BossConfig.Move.SUMMON:
+		_feedback.boss_slam(false)
+
+
+## The played class's skills on the buttons, its attack and its stats.
+func _apply_class() -> void:
+	actives.refresh_slots()
+	combat.set_class(progress.current_class())
+	stats.recompute()
+
+
+func _on_class_changed(_player_class: int) -> void:
+	_apply_class()
+	var def := progress.current_class()
+	if def != null and progress.has_chosen_class():
+		_hud.banner(def.display_name.to_upper(), def.color, 2.0)
+		_effects.spawn(_pillar_effect, _player.position, 1.0)
+		_feedback.level_up()
 
 
 func _on_job_chosen(job: int) -> void:
@@ -620,6 +658,7 @@ func travel_to_region(region: int) -> bool:
 
 
 func _on_region_visited(region: int) -> void:
+	quests.on_region_visited(region)
 	if progress.visit(region):
 		save.mark_dirty()
 		if not world_config.regions[region].is_town:
@@ -681,6 +720,7 @@ func _on_leveled_up(level: int) -> void:
 	_player.vitals.health = _player.vitals.max_health
 	_player.vitals.mana = _player.vitals.max_mana
 	_hud.banner("LEVEL %d" % level, progression_config.level_up_color, 1.8)
+	quests.sync()
 	_effects.spawn(_pillar_effect, _player.position, 1.0)
 	_feedback.level_up()
 
@@ -724,11 +764,42 @@ func _check_keeper() -> void:
 		_keeper_engaged = false
 
 
+## A finished quest: an egg choice waits on the PET tab; gifts are paid at
+## once and the next quest starts.
 func _on_quest_completed(quest: int) -> void:
+	var def := quest_list.quests[quest]
 	_hud.banner("QUEST COMPLETE", Color(1.0, 0.85, 0.4), 2.2)
-	_hud.toast("%s - open PET to claim your reward" % quest_list.quests[quest].title,
-			Color(1.0, 0.85, 0.4))
 	_feedback.level_up()
+	if def.reward == QuestDef.Reward.EGG_CHOICE:
+		_hud.toast("%s - open PET to claim your reward" % def.title, Color(1.0, 0.85, 0.4))
+		return
+	_pay_quest(def)
+	quests.claim(quest)
+	var next := quests.current()
+	if next >= 0:
+		_hud.toast("New quest: %s" % quest_list.quests[next].title, Color(1.0, 0.9, 0.6))
+
+
+## Pays a quest's gifts: Geon, XP, potions and an item dropped at the
+## player's feet.
+func _pay_quest(def: QuestDef) -> void:
+	var parts := PackedStringArray()
+	if def.geon > 0:
+		inventory.stones += def.geon
+		inventory.notify_changed()
+		parts.append("%d %s" % [def.geon, loot_config.currency_name])
+	if def.potions > 0:
+		for kind in PotionBelt.ACTIONS.size():
+			inventory.add_potions(kind, def.potions, potion_config.max_carry)
+		parts.append("%d potions of each kind" % def.potions)
+	if def.item_rarity >= 0:
+		_loot.drop_rewards(_player.ground_position(), 1, progress.level, def.item_rarity, 1.0, 1.0)
+		parts.append("an item")
+	if not parts.is_empty():
+		_hud.toast("Reward: " + ", ".join(parts), Color(1.0, 0.85, 0.4))
+	if def.xp_share > 0.0:
+		progress.add_xp(def.xp_share * progress.xp_to_next())
+	save.mark_dirty()
 
 
 func _on_egg_taken(egg: ItemData) -> void:

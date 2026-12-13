@@ -129,6 +129,20 @@ func _fire(delta: float, swarm: SwarmManager, player_pos: Vector2, damage_scale:
 		_colors[k] = _type_colors[t]
 
 
+## Fires count shots outward in a ring from center (a boss's shot nova).
+func fire_ring(center: Vector2, count: int, speed: float, damage: float, reach: float,
+		color: Color) -> void:
+	var offset := _rng.randf() * TAU
+	for k in count:
+		var dir := Vector2.from_angle(offset + TAU * k / maxi(count, 1))
+		if not _pool.spawn(center + dir * 0.8, dir * speed):
+			return
+		var n := _pool.count - 1
+		_damage[n] = damage
+		_lifetime[n] = reach / maxf(speed, 0.1)
+		_colors[n] = color
+
+
 ## Swap-removes shot i, keeping the parallel arrays in step with the pool.
 func _remove(i: int) -> void:
 	var last := _pool.count - 1

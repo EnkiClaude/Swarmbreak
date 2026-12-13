@@ -1,8 +1,9 @@
 class_name ActiveSkills
 extends RefCounted
-## The active skills on the skill buttons (skill_1 .. skill_4, in
-## ActiveSkillList order): cooldowns, mana, and what each kind does once
-## learned (PlayerProgress.active_grades). Burning ground, whirls and falling
+## The active skills on the skill buttons: skill_1 .. skill_4 hold the
+## played class's four skills (slots, in ActiveSkillList order; skills are
+## indexed by their place in the whole list everywhere else). Cooldowns,
+## mana, and what each kind does once learned (PlayerProgress.active_grades). Burning ground, whirls and falling
 ## meteors are "zones" in fixed arrays, ticked here; all damage goes
 ## through SwarmManager.damage_circle(), so tick() must run between
 ## simulate() and resolve_deaths(). Emits cast and impact for
@@ -19,6 +20,10 @@ const MAX_ZONES := 12
 
 var cooldowns: Array[Cooldown] = []
 var list: ActiveSkillList
+## Skill index on each button, for the played class (refresh_slots()).
+var slots := PackedInt32Array()
+## Fires FAN skills' bolts (null: they fire nothing).
+var projectiles: ProjectileSystem
 
 var _player: Player
 var _swarm: SwarmManager
@@ -59,15 +64,29 @@ func _init(p_list: ActiveSkillList, player: Player, swarm: SwarmManager, effects
 	_zone_next.resize(MAX_ZONES)
 	_zone_end.resize(MAX_ZONES)
 	_zone_follow.resize(MAX_ZONES)
+	refresh_slots()
+
+
+## Puts the played class's skills on the buttons. Call when the class changes.
+func refresh_slots() -> void:
+	slots.clear()
+	for k in list.skills.size():
+		if slots.size() < ACTIONS.size() and _progress.is_class_skill(k):
+			slots.append(k)
+
+
+## The skill on button k, or -1.
+func skill_on(button: int) -> int:
+	return slots[button] if button >= 0 and button < slots.size() else -1
 
 
 ## Call between SwarmManager.simulate() and resolve_deaths().
 func tick(delta: float) -> void:
 	for k in cooldowns.size():
 		cooldowns[k].tick(delta)
-	for k in mini(list.skills.size(), ACTIONS.size()):
+	for k in slots.size():
 		if Input.is_action_just_pressed(ACTIONS[k]):
-			try_cast(k)
+			try_cast(slots[k])
 	_run_zones()
 
 
@@ -136,6 +155,10 @@ func try_cast(skill: int) -> bool:
 		ActiveSkillDef.Kind.WHIRL:
 			_add_zone(skill, _player.ground_position(), radius_for(skill), damage_for(skill),
 					now, now + duration_for(skill), true)
+		ActiveSkillDef.Kind.FAN:
+			_fan(skill, Vector2(aim.x, aim.z))
+		ActiveSkillDef.Kind.WAR_CRY:
+			_war_cry(skill, now)
 	cast.emit(skill, center)
 	return true
 
@@ -150,6 +173,33 @@ func _chain(skill: int, center: Vector2) -> void:
 	for k in strikes:
 		_spawn(_hit_ids[skill], hits[k], 1.0)
 	impact.emit(skill, center, false)
+
+
+## count_for() bolts spread evenly over spread_degrees around the aim.
+func _fan(skill: int, aim: Vector2) -> void:
+	var def := list.skills[skill]
+	var origin := _player.ground_position()
+	var n := count_for(skill)
+	var spread := deg_to_rad(def.spread_degrees)
+	if projectiles != null:
+		for k in n:
+			var t := 0.5 if n == 1 else float(k) / (n - 1)
+			projectiles.fire(origin, aim.rotated((t - 0.5) * spread))
+	_spawn(_effect_ids[skill], origin + aim, 0.8)
+
+
+## Armor for duration_for() (more each grade) and a share of health back.
+func _war_cry(skill: int, now: float) -> void:
+	var def := list.skills[skill]
+	var vitals := _player.vitals
+	var g := maxi(grade(skill), 1)
+	vitals.grant_armor(def.armor * (1.0 + def.damage_per_grade * (g - 1)),
+			now + duration_for(skill))
+	vitals.health = minf(vitals.health + vitals.max_health * def.heal_fraction, vitals.max_health)
+	var at := _player.ground_position()
+	_spawn(_effect_ids[skill], at, radius_for(skill))
+	_spawn(_hit_ids[skill], at, 1.0)
+	impact.emit(skill, at, false)
 
 
 func _add_zone(skill: int, center: Vector2, radius: float, damage: float, first: float,

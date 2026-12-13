@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="QuestList" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="QuestList" load_steps=50 format=3]
 
 [ext_resource type="Script" path="res://scripts/config/quest_def.gd" id="1_quest"]
 [ext_resource type="Script" path="res://scripts/config/quest_list.gd" id="2_list"]
@@ -9,8 +9,659 @@ title = "The Keeper's Request"
 description = "The Egg Keeper in Jade Village wants proof you can protect a hatchling. Clear five camps, then choose an egg."
 goal = 0
 target = 5
+progress_label = "camps"
 reward = 0
+geon = 40
+potions = 3
+
+[sub_resource type="Resource" id="Quest_1"]
+script = ExtResource("1_quest")
+title = "Calm Bamboo Meadow"
+description = "Bamboo Meadow (level 2) is overrun. Clear 6 of its camps."
+goal = 0
+target = 6
+region = 11
+progress_label = "camps in Bamboo Meadow"
+map_region = 11
+reward = 1
+geon = 54
+xp_share = 0.35
+potions = 3
+item_rarity = 1
+
+[sub_resource type="Resource" id="Quest_2"]
+script = ExtResource("1_quest")
+title = "Clear Willow Banks"
+description = "Willow Banks (level 5) is overrun. Clear 6 of its camps."
+goal = 0
+target = 6
+region = 6
+progress_label = "camps in Willow Banks"
+map_region = 6
+reward = 1
+geon = 90
+xp_share = 0.35
+potions = 3
+item_rarity = 1
+
+[sub_resource type="Resource" id="Quest_3"]
+script = ExtResource("1_quest")
+title = "Clear Cedar Hollow"
+description = "Cedar Hollow (level 8) is overrun. Clear 6 of its camps."
+goal = 0
+target = 6
+region = 7
+progress_label = "camps in Cedar Hollow"
+map_region = 7
+reward = 1
+geon = 126
+xp_share = 0.35
+potions = 3
+item_rarity = 1
+
+[sub_resource type="Resource" id="Quest_4"]
+script = ExtResource("1_quest")
+title = "Reach Level 10"
+description = "Grow strong enough for the Crimson Sanctum (level 10). Its gate stands in Cedar Hollow."
+goal = 1
+target = 10
+map_region = 7
+reward = 1
+geon = 0
+potions = 2
+
+[sub_resource type="Resource" id="Quest_5"]
+script = ExtResource("1_quest")
+title = "Into the Crimson Sanctum"
+description = "Enter the Crimson Sanctum through its gate in Cedar Hollow and slay the boss in its far hall."
+goal = 3
+target = 1
+dungeon = 0
+progress_label = "boss slain"
+map_region = 7
+reward = 1
+geon = 310
+xp_share = 0.6
+potions = 5
+item_rarity = 3
+
+[sub_resource type="Resource" id="Quest_6"]
+script = ExtResource("1_quest")
+title = "Secure Sunscorched Steps"
+description = "Sunscorched Steps (level 12) is overrun. Clear 6 of its camps."
+goal = 0
+target = 6
+region = 8
+progress_label = "camps in Sunscorched Steps"
+map_region = 8
+reward = 1
+geon = 174
+xp_share = 0.35
+potions = 3
+item_rarity = 1
+
+[sub_resource type="Resource" id="Quest_7"]
+script = ExtResource("1_quest")
+title = "Reach Level 15"
+description = "Grow strong enough for the Moonstone Crypt (level 15). Its gate stands in Sunscorched Steps."
+goal = 1
+target = 15
+map_region = 8
+reward = 1
+geon = 0
+potions = 2
+
+[sub_resource type="Resource" id="Quest_8"]
+script = ExtResource("1_quest")
+title = "Into the Moonstone Crypt"
+description = "Enter the Moonstone Crypt through its gate in Sunscorched Steps and slay the boss in its far hall."
+goal = 3
+target = 1
+dungeon = 1
+progress_label = "boss slain"
+map_region = 8
+reward = 1
+geon = 435
+xp_share = 0.6
+potions = 5
+item_rarity = 3
+
+[sub_resource type="Resource" id="Quest_9"]
+script = ExtResource("1_quest")
+title = "Cross Red Dust Flats"
+description = "Red Dust Flats (level 16) is overrun. Clear 7 of its camps."
+goal = 0
+target = 7
+region = 13
+progress_label = "camps in Red Dust Flats"
+map_region = 13
+reward = 1
+geon = 222
+xp_share = 0.35
+potions = 3
+item_rarity = 1
+
+[sub_resource type="Resource" id="Quest_10"]
+script = ExtResource("1_quest")
+title = "Drain Mistfen"
+description = "Mistfen (level 20) is overrun. Clear 7 of its camps."
+goal = 0
+target = 7
+region = 18
+progress_label = "camps in Mistfen"
+map_region = 18
+reward = 1
+geon = 270
+xp_share = 0.35
+potions = 3
+item_rarity = 2
+
+[sub_resource type="Resource" id="Quest_11"]
+script = ExtResource("1_quest")
+title = "Reach Level 20"
+description = "Grow strong enough for the Jade Vault (level 20). Its gate stands in Red Dust Flats."
+goal = 1
+target = 20
+map_region = 13
+reward = 1
+geon = 0
+potions = 2
+
+[sub_resource type="Resource" id="Quest_12"]
+script = ExtResource("1_quest")
+title = "Into the Jade Vault"
+description = "Enter the Jade Vault through its gate in Red Dust Flats and slay the boss in its far hall."
+goal = 3
+target = 1
+dungeon = 2
+progress_label = "boss slain"
+map_region = 13
+reward = 1
+geon = 560
+xp_share = 0.6
+potions = 5
+item_rarity = 3
+
+[sub_resource type="Resource" id="Quest_13"]
+script = ExtResource("1_quest")
+title = "Reach Level 25"
+description = "Grow strong enough for the Ashen Forge (level 25). Its gate stands in Mistfen."
+goal = 1
+target = 25
+map_region = 18
+reward = 1
+geon = 0
+potions = 2
+
+[sub_resource type="Resource" id="Quest_14"]
+script = ExtResource("1_quest")
+title = "Into the Ashen Forge"
+description = "Enter the Ashen Forge through its gate in Mistfen and slay the boss in its far hall."
+goal = 3
+target = 1
+dungeon = 3
+progress_label = "boss slain"
+map_region = 18
+reward = 1
+geon = 685
+xp_share = 0.6
+potions = 5
+item_rarity = 3
+
+[sub_resource type="Resource" id="Quest_15"]
+script = ExtResource("1_quest")
+title = "Cleanse Ashen Wastes"
+description = "Ashen Wastes (level 26) is overrun. Clear 7 of its camps."
+goal = 0
+target = 7
+region = 17
+progress_label = "camps in Ashen Wastes"
+map_region = 17
+reward = 1
+geon = 342
+xp_share = 0.35
+potions = 3
+item_rarity = 2
+
+[sub_resource type="Resource" id="Quest_16"]
+script = ExtResource("1_quest")
+title = "Champion Hunter"
+description = "Elite packs glow orange on the minimap and drop the best loot. Clear 3 of them."
+goal = 4
+target = 3
+progress_label = "elite packs"
+map_region = 17
+reward = 1
+geon = 400
+xp_share = 0.5
+potions = 4
+item_rarity = 3
+
+[sub_resource type="Resource" id="Quest_17"]
+script = ExtResource("1_quest")
+title = "Reach Level 30"
+description = "Grow strong enough for the Frostbound Halls (level 30). Its gate stands in Ashen Wastes."
+goal = 1
+target = 30
+map_region = 17
+reward = 1
+geon = 0
+potions = 2
+
+[sub_resource type="Resource" id="Quest_18"]
+script = ExtResource("1_quest")
+title = "Into the Frostbound Halls"
+description = "Enter the Frostbound Halls through its gate in Ashen Wastes and slay the boss in its far hall."
+goal = 3
+target = 1
+dungeon = 4
+progress_label = "boss slain"
+map_region = 17
+reward = 1
+geon = 810
+xp_share = 0.6
+potions = 5
+item_rarity = 3
+
+[sub_resource type="Resource" id="Quest_19"]
+script = ExtResource("1_quest")
+title = "Hold Ember Ridge"
+description = "Ember Ridge (level 32) is overrun. Clear 7 of its camps."
+goal = 0
+target = 7
+region = 16
+progress_label = "camps in Ember Ridge"
+map_region = 16
+reward = 1
+geon = 414
+xp_share = 0.35
+potions = 3
+item_rarity = 2
+
+[sub_resource type="Resource" id="Quest_20"]
+script = ExtResource("1_quest")
+title = "Break Cinder Barrens"
+description = "Cinder Barrens (level 35) is overrun. Clear 7 of its camps."
+goal = 0
+target = 7
+region = 21
+progress_label = "camps in Cinder Barrens"
+map_region = 21
+reward = 1
+geon = 450
+xp_share = 0.35
+potions = 3
+item_rarity = 2
+
+[sub_resource type="Resource" id="Quest_21"]
+script = ExtResource("1_quest")
+title = "Reach Level 35"
+description = "Grow strong enough for the Abyssal Throne (level 35). Its gate stands in Ember Ridge."
+goal = 1
+target = 35
+map_region = 16
+reward = 1
+geon = 0
+potions = 2
+
+[sub_resource type="Resource" id="Quest_22"]
+script = ExtResource("1_quest")
+title = "Into the Abyssal Throne"
+description = "Enter the Abyssal Throne through its gate in Ember Ridge and slay the boss in its far hall."
+goal = 3
+target = 1
+dungeon = 5
+progress_label = "boss slain"
+map_region = 16
+reward = 1
+geon = 935
+xp_share = 0.6
+potions = 5
+item_rarity = 3
+
+[sub_resource type="Resource" id="Quest_23"]
+script = ExtResource("1_quest")
+title = "Burn Rotmarsh"
+description = "Rotmarsh (level 38) is overrun. Clear 8 of its camps."
+goal = 0
+target = 8
+region = 20
+progress_label = "camps in Rotmarsh"
+map_region = 20
+reward = 1
+geon = 486
+xp_share = 0.35
+potions = 3
+item_rarity = 2
+
+[sub_resource type="Resource" id="Quest_24"]
+script = ExtResource("1_quest")
+title = "Fell Gravewood"
+description = "Gravewood (level 41) is overrun. Clear 8 of its camps."
+goal = 0
+target = 8
+region = 15
+progress_label = "camps in Gravewood"
+map_region = 15
+reward = 1
+geon = 522
+xp_share = 0.35
+potions = 3
+item_rarity = 2
+
+[sub_resource type="Resource" id="Quest_25"]
+script = ExtResource("1_quest")
+title = "Cross Bleached Expanse"
+description = "Bleached Expanse (level 44) is overrun. Clear 8 of its camps."
+goal = 0
+target = 8
+region = 10
+progress_label = "camps in Bleached Expanse"
+map_region = 10
+reward = 1
+geon = 558
+xp_share = 0.35
+potions = 3
+item_rarity = 2
+
+[sub_resource type="Resource" id="Quest_26"]
+script = ExtResource("1_quest")
+title = "Reach Level 45"
+description = "Grow strong enough for the Bloodstone Abyss (level 45). Its gate stands in Bleached Expanse."
+goal = 1
+target = 45
+map_region = 10
+reward = 1
+geon = 0
+potions = 2
+
+[sub_resource type="Resource" id="Quest_27"]
+script = ExtResource("1_quest")
+title = "Into the Bloodstone Abyss"
+description = "Enter the Bloodstone Abyss through its gate in Bleached Expanse and slay the boss in its far hall."
+goal = 3
+target = 1
+dungeon = 6
+progress_label = "boss slain"
+map_region = 10
+reward = 1
+geon = 1185
+xp_share = 0.6
+potions = 5
+item_rarity = 3
+
+[sub_resource type="Resource" id="Quest_28"]
+script = ExtResource("1_quest")
+title = "Purge Blightmoor"
+description = "Blightmoor (level 47) is overrun. Clear 8 of its camps."
+goal = 0
+target = 8
+region = 5
+progress_label = "camps in Blightmoor"
+map_region = 5
+reward = 1
+geon = 594
+xp_share = 0.35
+potions = 3
+item_rarity = 2
+
+[sub_resource type="Resource" id="Quest_29"]
+script = ExtResource("1_quest")
+title = "Reclaim Withered Banks"
+description = "Withered Banks (level 50) is overrun. Clear 8 of its camps."
+goal = 0
+target = 8
+region = 0
+progress_label = "camps in Withered Banks"
+map_region = 0
+reward = 1
+geon = 630
+xp_share = 0.35
+potions = 3
+item_rarity = 2
+
+[sub_resource type="Resource" id="Quest_30"]
+script = ExtResource("1_quest")
+title = "Scatter Bone Fields"
+description = "Bone Fields (level 53) is overrun. Clear 8 of its camps."
+goal = 0
+target = 8
+region = 1
+progress_label = "camps in Bone Fields"
+map_region = 1
+reward = 1
+geon = 666
+xp_share = 0.35
+potions = 3
+item_rarity = 2
+
+[sub_resource type="Resource" id="Quest_31"]
+script = ExtResource("1_quest")
+title = "Reach Level 55"
+description = "Grow strong enough for the Hollow Necropolis (level 55). Its gate stands in Bone Fields."
+goal = 1
+target = 55
+map_region = 1
+reward = 1
+geon = 0
+potions = 2
+
+[sub_resource type="Resource" id="Quest_32"]
+script = ExtResource("1_quest")
+title = "Into the Hollow Necropolis"
+description = "Enter the Hollow Necropolis through its gate in Bone Fields and slay the boss in its far hall."
+goal = 3
+target = 1
+dungeon = 7
+progress_label = "boss slain"
+map_region = 1
+reward = 1
+geon = 1435
+xp_share = 0.6
+potions = 5
+item_rarity = 3
+
+[sub_resource type="Resource" id="Quest_33"]
+script = ExtResource("1_quest")
+title = "Quench Scorched Terraces"
+description = "Scorched Terraces (level 56) is overrun. Clear 8 of its camps."
+goal = 0
+target = 8
+region = 2
+progress_label = "camps in Scorched Terraces"
+map_region = 2
+reward = 1
+geon = 702
+xp_share = 0.35
+potions = 3
+item_rarity = 2
+
+[sub_resource type="Resource" id="Quest_34"]
+script = ExtResource("1_quest")
+title = "Scale Gloomspire Crags"
+description = "Gloomspire Crags (level 59) is overrun. Clear 8 of its camps."
+goal = 0
+target = 8
+region = 3
+progress_label = "camps in Gloomspire Crags"
+map_region = 3
+reward = 1
+geon = 738
+xp_share = 0.35
+potions = 3
+item_rarity = 2
+
+[sub_resource type="Resource" id="Quest_35"]
+script = ExtResource("1_quest")
+title = "Bane of Champions"
+description = "Elite packs glow orange on the minimap and drop the best loot. Clear 10 of them."
+goal = 4
+target = 10
+progress_label = "elite packs"
+map_region = 3
+reward = 1
+geon = 2500
+xp_share = 0.5
+potions = 4
+item_rarity = 3
+
+[sub_resource type="Resource" id="Quest_36"]
+script = ExtResource("1_quest")
+title = "Scour Rust Wastes"
+description = "Rust Wastes (level 62) is overrun. Clear 8 of its camps."
+goal = 0
+target = 8
+region = 4
+progress_label = "camps in Rust Wastes"
+map_region = 4
+reward = 1
+geon = 774
+xp_share = 0.35
+potions = 3
+item_rarity = 2
+
+[sub_resource type="Resource" id="Quest_37"]
+script = ExtResource("1_quest")
+title = "Drain Hollow Marsh"
+description = "Hollow Marsh (level 65) is overrun. Clear 8 of its camps."
+goal = 0
+target = 8
+region = 9
+progress_label = "camps in Hollow Marsh"
+map_region = 9
+reward = 1
+geon = 810
+xp_share = 0.35
+potions = 3
+item_rarity = 2
+
+[sub_resource type="Resource" id="Quest_38"]
+script = ExtResource("1_quest")
+title = "Reach Level 65"
+description = "Grow strong enough for the Shadowfell Citadel (level 65). Its gate stands in Rust Wastes."
+goal = 1
+target = 65
+map_region = 4
+reward = 1
+geon = 0
+potions = 2
+
+[sub_resource type="Resource" id="Quest_39"]
+script = ExtResource("1_quest")
+title = "Into the Shadowfell Citadel"
+description = "Enter the Shadowfell Citadel through its gate in Rust Wastes and slay the boss in its far hall."
+goal = 3
+target = 1
+dungeon = 8
+progress_label = "boss slain"
+map_region = 4
+reward = 1
+geon = 1685
+xp_share = 0.6
+potions = 5
+item_rarity = 3
+
+[sub_resource type="Resource" id="Quest_40"]
+script = ExtResource("1_quest")
+title = "Cleanse Charnel Waste"
+description = "Charnel Waste (level 68) is overrun. Clear 8 of its camps."
+goal = 0
+target = 8
+region = 14
+progress_label = "camps in Charnel Waste"
+map_region = 14
+reward = 1
+geon = 846
+xp_share = 0.35
+potions = 3
+item_rarity = 2
+
+[sub_resource type="Resource" id="Quest_41"]
+script = ExtResource("1_quest")
+title = "Brave Ashfall Reach"
+description = "Ashfall Reach (level 71) is overrun. Clear 8 of its camps."
+goal = 0
+target = 8
+region = 19
+progress_label = "camps in Ashfall Reach"
+map_region = 19
+reward = 1
+geon = 882
+xp_share = 0.35
+potions = 3
+item_rarity = 2
+
+[sub_resource type="Resource" id="Quest_42"]
+script = ExtResource("1_quest")
+title = "Purge Blightmoor Depths"
+description = "Blightmoor Depths (level 74) is overrun. Clear 8 of its camps."
+goal = 0
+target = 8
+region = 24
+progress_label = "camps in Blightmoor Depths"
+map_region = 24
+reward = 1
+geon = 918
+xp_share = 0.35
+potions = 3
+item_rarity = 2
+
+[sub_resource type="Resource" id="Quest_43"]
+script = ExtResource("1_quest")
+title = "Climb Gloomspire Heights"
+description = "Gloomspire Heights (level 77) is overrun. Clear 8 of its camps."
+goal = 0
+target = 8
+region = 23
+progress_label = "camps in Gloomspire Heights"
+map_region = 23
+reward = 1
+geon = 954
+xp_share = 0.35
+potions = 3
+item_rarity = 2
+
+[sub_resource type="Resource" id="Quest_44"]
+script = ExtResource("1_quest")
+title = "Conquer The Last Ruin"
+description = "The Last Ruin (level 80) is overrun. Clear 10 of its camps."
+goal = 0
+target = 10
+region = 22
+progress_label = "camps in The Last Ruin"
+map_region = 22
+reward = 1
+geon = 990
+xp_share = 0.35
+potions = 3
+item_rarity = 2
+
+[sub_resource type="Resource" id="Quest_45"]
+script = ExtResource("1_quest")
+title = "Reach Level 80"
+description = "Grow strong enough for the Infernal Sanctum (level 80). Its gate stands in Gloomspire Heights."
+goal = 1
+target = 80
+map_region = 23
+reward = 1
+geon = 0
+potions = 2
+
+[sub_resource type="Resource" id="Quest_46"]
+script = ExtResource("1_quest")
+title = "Into the Infernal Sanctum"
+description = "Enter the Infernal Sanctum through its gate in Gloomspire Heights and slay the boss in its far hall. The last and hardest hall in the world."
+goal = 3
+target = 1
+dungeon = 9
+progress_label = "boss slain"
+map_region = 23
+reward = 1
+geon = 2060
+xp_share = 0.6
+potions = 5
+item_rarity = 4
 
 [resource]
 script = ExtResource("2_list")
-quests = Array[ExtResource("1_quest")]([SubResource("Quest_0")])
+quests = Array[ExtResource("1_quest")]([SubResource("Quest_0"), SubResource("Quest_1"), SubResource("Quest_2"), SubResource("Quest_3"), SubResource("Quest_4"), SubResource("Quest_5"), SubResource("Quest_6"), SubResource("Quest_7"), SubResource("Quest_8"), SubResource("Quest_9"), SubResource("Quest_10"), SubResource("Quest_11"), SubResource("Quest_12"), SubResource("Quest_13"), SubResource("Quest_14"), SubResource("Quest_15"), SubResource("Quest_16"), SubResource("Quest_17"), SubResource("Quest_18"), SubResource("Quest_19"), SubResource("Quest_20"), SubResource("Quest_21"), SubResource("Quest_22"), SubResource("Quest_23"), SubResource("Quest_24"), SubResource("Quest_25"), SubResource("Quest_26"), SubResource("Quest_27"), SubResource("Quest_28"), SubResource("Quest_29"), SubResource("Quest_30"), SubResource("Quest_31"), SubResource("Quest_32"), SubResource("Quest_33"), SubResource("Quest_34"), SubResource("Quest_35"), SubResource("Quest_36"), SubResource("Quest_37"), SubResource("Quest_38"), SubResource("Quest_39"), SubResource("Quest_40"), SubResource("Quest_41"), SubResource("Quest_42"), SubResource("Quest_43"), SubResource("Quest_44"), SubResource("Quest_45"), SubResource("Quest_46")])

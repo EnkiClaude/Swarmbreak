@@ -3,10 +3,15 @@ extends RefCounted
 ## The MAP tab: the open world as a grid of regions, each with its name,
 ## level and the dungeon gates in it. Regions the player has visited are
 ## buttons that fast-travel there (WorldDirector.travel_to_region());
-## unexplored ones only show their level. Where the player is now is ringed.
+## unexplored ones only show their level. Where the player is now is ringed;
+## the current quest is named at the top and its region marked QUEST.
 
 const CELL_SIZE := Vector2(212.0, 92.0)
 const UNEXPLORED_COLOR := Color(1, 1, 1, 0.35)
+const QUEST_COLOR := Color(1.0, 0.85, 0.4)
+
+## The quest chain (null: no quest line or marks).
+var quests: QuestLog
 
 var _menu: CharacterMenu
 var _world: WorldDirector
@@ -27,6 +32,13 @@ func build(parent: Container) -> Control:
 	parent.add_child(MenuWidgets.label("You are %s. Pick a region you've visited to travel " % where
 			+ "there; walk into new ones to add them.", MenuWidgets.SMALL_FONT - 2,
 			MenuWidgets.DIM_COLOR))
+	var quest_region := _quest_region()
+	if quests != null and quests.current() >= 0:
+		var q := quests.current()
+		parent.add_child(MenuWidgets.label("Quest: " + quests.summary(q), MenuWidgets.SMALL_FONT - 1,
+				QUEST_COLOR))
+		parent.add_child(MenuWidgets.label(quests.list.quests[q].description,
+				MenuWidgets.SMALL_FONT - 4, MenuWidgets.DIM_COLOR))
 	var grid := GridContainer.new()
 	grid.columns = config.grid_size
 	grid.add_theme_constant_override("h_separation", 6)
@@ -35,13 +47,20 @@ func build(parent: Container) -> Control:
 	var gates := _gates_by_region()
 	var focus: Control = null
 	for r in config.regions.size():
-		var b := _region_button(r, gates[r])
+		var b := _region_button(r, gates[r] + ("\nQUEST" if r == quest_region else ""))
 		grid.add_child(b)
 		if focus == null and not b.disabled:
 			focus = b
 		if r == _current_region() and not b.disabled:
 			focus = b
 	return focus
+
+
+## The region the current quest points at, or -1.
+func _quest_region() -> int:
+	if quests == null or quests.current() < 0:
+		return -1
+	return quests.list.quests[quests.current()].map_region
 
 
 ## The open-world region the player is in, or -1 in a dungeon.
@@ -60,6 +79,8 @@ func _region_button(r: int, gates: String) -> Button:
 	b.clip_text = true
 	b.disabled = not known
 	var color := _level_color(def.level, def.is_town) if known else UNEXPLORED_COLOR
+	if known and r == _quest_region():
+		color = QUEST_COLOR
 	MenuWidgets.style_item(b, color, r == _current_region())
 	if def.theme != null:
 		var style := b.get_theme_stylebox("normal") as StyleBoxFlat

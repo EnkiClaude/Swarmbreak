@@ -109,8 +109,9 @@ func set_hud_scale(value: float) -> void:
 
 
 ## Adds the MAP tab (regions, gates, fast travel).
-func setup_map(world: WorldDirector) -> void:
+func setup_map(world: WorldDirector, quests: QuestLog = null) -> void:
 	_map_page = MapPage.new(self, world, _progress)
+	_map_page.quests = quests
 
 
 ## Closes the menu and asks to travel to a region (main checks it can).
@@ -269,6 +270,12 @@ func raise_grade(skill: int) -> void:
 ## Puts up to amount points into an attribute.
 func raise_attribute(attribute: int, amount: int = 1) -> void:
 	_progress.raise_attribute(attribute, amount)
+	_rebuild()
+
+
+## Chooses the class for good (the progress emits class_changed).
+func choose_class(index: int) -> void:
+	_progress.choose_class(index)
 	_rebuild()
 
 

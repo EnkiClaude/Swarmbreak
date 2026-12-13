@@ -7,7 +7,9 @@ extends RefCounted
 ## through ProjectileSystem and camp waking through CampDirector.
 ## Job perks change the abilities: aftershocks after the nova (Stormcaller),
 ## marks, faster cooldown and armor from the lure (Warlord), piercing
-## bigger bolts (Arcanist).
+## bigger bolts (Arcanist). The class (set_class()) decides what the fire
+## button does: bolts (Mage), a melee cleave (Knight) or piercing arrows
+## (Archer).
 
 signal nova_cast(center: Vector2)
 signal lure_cast(center: Vector2, camps_woken: int)
@@ -35,6 +37,8 @@ var _strike_effect := -1
 var _rng := RandomNumberGenerator.new()
 var _lure_effect := -1
 var _stats: PlayerStats
+var _class: ClassDef
+var _cleave_effect := -1
 ## Queued aftershocks: swarm time due, center, radius, damage. Fixed size.
 var _shock_due: PackedFloat32Array = []
 var _shock_center: PackedVector2Array = []
@@ -69,13 +73,30 @@ func _init(player: Player, swarm: SwarmManager, projectiles: ProjectileSystem,
 		_shock_damage.append(0.0)
 
 
+## The class whose basic attack the fire button uses (null: bolts).
+func set_class(def: ClassDef) -> void:
+	_class = def
+	if def != null and def.cleave_effect != null:
+		_cleave_effect = _effects.register(def.cleave_effect)
+
+
+## The basic attack (ClassDef.Attack) the fire button uses now.
+func attack() -> int:
+	return _class.attack if _class != null else ClassDef.Attack.BOLTS
+
+
 ## Call between SwarmManager.simulate() and resolve_deaths().
 func tick(delta: float) -> void:
-	bolt_cooldown.duration = _bolt.fire_interval / _mult(PlayerStat.Id.FIRE_RATE)
-	_projectiles.damage_multiplier = _mult(PlayerStat.Id.BOLT_DAMAGE)
+	var interval_mult := _class.attack_interval_multiplier if _class != null else 1.0
+	var damage_mult := _class.attack_damage_multiplier if _class != null else 1.0
+	bolt_cooldown.duration = _bolt.fire_interval * interval_mult / _mult(PlayerStat.Id.FIRE_RATE)
+	_projectiles.damage_multiplier = _mult(PlayerStat.Id.BOLT_DAMAGE) * damage_mult
 	var perks := _perks()
 	_projectiles.pierce = perks.bolt_pierce if perks != null else 0
 	_projectiles.burst_radius_multiplier = perks.burst_radius_multiplier if perks != null else 1.0
+	if attack() == ClassDef.Attack.ARROWS:
+		_projectiles.pierce += _class.arrow_pierce
+		_projectiles.burst_radius_multiplier *= _class.arrow_burst_multiplier
 	if _lure != null:
 		lure_cooldown.duration = _lure.cooldown * (perks.lure_cooldown_multiplier
 				if perks != null else 1.0)
@@ -91,12 +112,28 @@ func tick(delta: float) -> void:
 		_try_lure()
 	if _wants_to_fire() and bolt_cooldown.is_ready():
 		bolt_cooldown.trigger()
+		if attack() == ClassDef.Attack.CLEAVE:
+			_cleave()
+			return
 		var aim := _player.aim_direction
 		var origin := _player.ground_position()
 		var dir := _swarm.assisted_aim(origin, Vector2(aim.x, aim.z), _bolt.aim_assist_range,
 				cos(deg_to_rad(_bolt.aim_assist_degrees)))
 		if _projectiles.fire(origin, dir):
 			bolt_fired.emit()
+
+
+## The Knight's sweep: everything in a circle just ahead takes bolt damage
+## times the class's multiplier.
+func _cleave() -> void:
+	_player.face_aim()
+	var aim := _player.aim_direction
+	var center := _player.ground_position() + Vector2(aim.x, aim.z) * _class.cleave_reach
+	var damage := _bolt.damage * _class.attack_damage_multiplier * _mult(PlayerStat.Id.BOLT_DAMAGE)
+	_swarm.damage_circle(center, _class.cleave_radius, damage, _class.cleave_knockback)
+	if _cleave_effect >= 0:
+		_effects.spawn(_cleave_effect, Vector3(center.x, 0.0, center.y), _class.cleave_radius)
+	bolt_fired.emit()
 
 
 func _try_nova() -> void:
