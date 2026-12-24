@@ -200,6 +200,9 @@ func _ready() -> void:
 	save.set_settings(settings)
 	quests.changed.connect(save.mark_dirty)
 	save.load_game()
+	# Saves from an older, steeper XP curve can hold more XP than the level
+	# needs now: turn it into the levels it has earned.
+	progress.add_xp(0.0)
 	potions.fill_starting()
 	quests.sync()
 	_apply_class()

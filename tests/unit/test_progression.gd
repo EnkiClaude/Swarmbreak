@@ -152,3 +152,12 @@ func test_death_costs_some_xp_but_never_a_level() -> void:
 	check_near(progress.lose_death_xp(), 1.0, 0.001, "only what the level holds")
 	check_eq(progress.xp, 0.0, "the bar stops at empty")
 	check_eq(progress.level, 10, "still level 10")
+
+
+func test_banked_xp_turns_into_levels() -> void:
+	var progress := PlayerProgress.new(_progression(), _tree())
+	progress.level = 30
+	progress.xp = progress.xp_to_next() * 3.0
+	progress.add_xp(0.0)
+	check(progress.level > 30, "an old save's banked XP becomes levels (%d)" % progress.level)
+	check(progress.xp < progress.xp_to_next(), "and the bar is no longer overfull")
