@@ -561,14 +561,15 @@ func _build_header() -> Control:
 		row.add_child(b)
 		if index == tab:
 			current = b
-	var job := ""
-	if _jobs != null and _progress.job >= 0:
-		job = "%s   " % _progress.job_title(_jobs)
 	var xp := "MAX" if _progress.is_max_level() else "%d / %d" % [
 			floori(_progress.xp), ceili(_progress.xp_to_next())]
-	var summary := MenuWidgets.label("   %sLEVEL %d   XP %s   %s %d   %ss %d" % [job,
-			_progress.level, xp, _loot.currency_name, _inventory.stones, _loot.blessed_name,
+	# Two short fixed lines, so the bar never wraps mid-phrase or pushes CLOSE
+	# around (the path's title shows on the CHARACTER tab and the HUD).
+	var summary := MenuWidgets.label("LV %d   XP %s\n%s %d   %s %d" % [_progress.level, xp,
+			_loot.currency_name, _inventory.stones, _loot.blessed_name.get_slice(" ", 0),
 			_inventory.blessed_stones], MenuWidgets.SMALL_FONT + 1)
+	summary.autowrap_mode = TextServer.AUTOWRAP_OFF
+	summary.clip_text = true
 	summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	summary.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(summary)

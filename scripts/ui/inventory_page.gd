@@ -332,6 +332,7 @@ func _build_details(parent: VBoxContainer) -> Control:
 			var equip := MenuWidgets.button(("EQUIP " + Inventory.EQUIP_NAMES[position].get_slice(" ",
 					0).to_upper()) if rings else "EQUIP")
 			equip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			equip.clip_text = true
 			equip.disabled = not _inventory.can_equip(item, position)
 			equip.pressed.connect(_menu.equip_item.bind(item, position))
 			row.add_child(equip)
@@ -340,6 +341,7 @@ func _build_details(parent: VBoxContainer) -> Control:
 		var salvage := MenuWidgets.button("SALVAGE +%d" % Inventory.salvage_value(item,
 				_loot.salvage_stones))
 		salvage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		salvage.clip_text = true
 		salvage.pressed.connect(_menu.salvage_item.bind(item))
 		row.add_child(salvage)
 	var upgrade := _build_refine(parent, item)
@@ -356,14 +358,16 @@ func _build_refine(parent: VBoxContainer, item: ItemData) -> Control:
 		return null
 	var cost := _refinery.cost_for(item)
 	var chance := roundi(_refinery.chance_for(item) * 100.0)
-	var b := MenuWidgets.button("UPGRADE +%d -> +%d   %d%%   cost %d" % [item.upgrade_level,
-			item.upgrade_level + 1, chance, cost])
+	# Short texts that clip rather than stretch the details column past the screen.
+	var b := MenuWidgets.button("UPGRADE TO +%d   %d%%   cost %d" % [item.upgrade_level + 1,
+			chance, cost])
+	b.clip_text = true
 	b.disabled = _inventory.stones < cost
 	b.pressed.connect(_menu.refine.bind(item, false))
 	parent.add_child(b)
-	var blessed := MenuWidgets.button("%s  +%d -> +%d   100%%   (have %d)" % [
-			_loot.blessed_name.to_upper(), item.upgrade_level, item.upgrade_level + 1,
-			_inventory.blessed_stones])
+	var blessed := MenuWidgets.button("%s TO +%d   (have %d)" % [
+			_loot.blessed_name.to_upper(), item.upgrade_level + 1, _inventory.blessed_stones])
+	blessed.clip_text = true
 	blessed.disabled = _inventory.blessed_stones <= 0
 	blessed.add_theme_color_override("font_color", _loot.blessed_color)
 	blessed.pressed.connect(_menu.refine_blessed.bind(item))

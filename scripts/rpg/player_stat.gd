@@ -24,7 +24,7 @@ enum Id {
 const COUNT := 15
 const NAMES: PackedStringArray = [
 	"max health", "max mana", "health per second", "mana regeneration", "move speed",
-	"bolt damage", "fire rate", "nova damage", "nova radius", "lure radius",
+	"attack damage", "attack speed", "nova damage", "nova radius", "lure radius",
 	"mana per kill", "dodge cooldown reduction", "damage reduction", "evasion",
 	"frost slow",
 ]
@@ -39,12 +39,20 @@ const CAPS: PackedFloat32Array = [
 ## The size of a change, signed: "+4%", "-12", "+0.15".
 static func describe_delta(stat: int, delta: float) -> String:
 	if IS_PERCENT[stat] != 0:
-		return "%+d%%" % roundi(delta * 100.0)
+		return ("+" if delta >= 0.0 else "-") + percent(absf(delta)) + "%"
 	return ("+" if delta >= 0.0 else "-") + String.num(absf(delta), 2)
 
 
 static func describe(stat: int, value: float) -> String:
 	if IS_PERCENT[stat] != 0:
-		return "+%d%% %s" % [roundi(value * 100.0), NAMES[stat]]
+		return "+%s%% %s" % [percent(value), NAMES[stat]]
 	# Up to two decimals, trailing zeros dropped: 15, 1.5, 0.15.
 	return "+%s %s" % [String.num(value, 2), NAMES[stat]]
+
+
+## A share as a percentage without the sign: 0.12 is "12", 0.004 is "0.4".
+static func percent(share: float) -> String:
+	var p := share * 100.0
+	if absf(p) >= 10.0 or is_equal_approx(p, roundf(p)):
+		return str(roundi(p))
+	return String.num(p, 1)

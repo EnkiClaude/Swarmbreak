@@ -117,6 +117,7 @@ static func slot_card(position_name: String, item: ItemData, empty_glyph: int,
 	b.custom_minimum_size = size
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.clip_text = true
+	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	style_item(b, color, selected, icon_size + 14.0)
 	var glyph := ItemIcon.glyph_for(item, loot) if item != null else empty_glyph
 	_add_icon(b, glyph, color, item == null, Vector2(6.0, 6.0), Vector2(icon_size, icon_size))
