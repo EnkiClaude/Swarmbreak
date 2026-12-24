@@ -103,3 +103,49 @@ func test_deep_frost_raises_the_nova_slow() -> void:
 	check_eq(PlayerStat.NAMES.size(), PlayerStat.COUNT, "a name per stat")
 	check_eq(PlayerStat.IS_PERCENT.size(), PlayerStat.COUNT, "a kind per stat")
 	check_eq(PlayerStat.CAPS.size(), PlayerStat.COUNT, "a cap per stat")
+
+
+func test_level_cap_reaches_the_world() -> void:
+	var config := _progression()
+	var world := load("res://data/world/world.tres") as WorldConfig
+	var top := 0
+	for r in world.regions:
+		top = maxi(top, r.level)
+	for d in world.dungeons:
+		top = maxi(top, d.level)
+	check(config.max_level >= top, "max level %d reaches the world's top level %d"
+			% [config.max_level, top])
+
+
+func test_kills_per_level_climb_smoothly() -> void:
+	# Kills of an ordinary monster at the player's own level needed per level:
+	# a few at first, a few thousand near the cap, and never a cliff.
+	var world := load("res://data/world/world.tres") as WorldConfig
+	var progress := PlayerProgress.new(_progression(), _tree())
+	var last := 0.0
+	var total := 0.0
+	for level in range(1, _progression().max_level):
+		progress.level = level
+		var kills := progress.xp_to_next() / (1.0 + world.xp_growth * (level - 1))
+		check(kills >= last * 0.95, "level %d needs no fewer kills than the last" % level)
+		check(level < 8 or kills <= last * 1.15, "level %d is no cliff (%d after %d)"
+				% [level, kills, last])
+		last = kills
+		total += kills
+	check(last < 6000.0, "the last level takes %d kills, not an eternity" % last)
+	check(total < 250000.0, "%d kills from 1 to the cap" % total)
+
+
+func test_death_costs_some_xp_but_never_a_level() -> void:
+	var config := _progression()
+	var progress := PlayerProgress.new(config, _tree())
+	progress.level = 10
+	progress.xp = progress.xp_to_next() * 0.5
+	var before := progress.xp
+	var lost := progress.lose_death_xp()
+	check_near(lost, progress.xp_to_next() * config.death_xp_loss, 0.001, "a small share lost")
+	check_near(progress.xp, before - lost, 0.001, "taken from the bar")
+	progress.xp = 1.0
+	check_near(progress.lose_death_xp(), 1.0, 0.001, "only what the level holds")
+	check_eq(progress.xp, 0.0, "the bar stops at empty")
+	check_eq(progress.level, 10, "still level 10")

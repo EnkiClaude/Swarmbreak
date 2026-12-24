@@ -120,7 +120,8 @@ bounds, which `WorldDirector.enter()` hands to the swarm, player, camera and
 bolts. Walking between regions is seamless: the region is announced and
 `WorldAtmosphere` eases the sky, fog and light over, while the ground shader
 blends floor colors across borders. Walking into a gate fades out, empties
-the swarm and switches space. Dying sends the player back to town.
+the swarm and switches space. Dying sends the player back to town and
+costs a small share of the level's XP (`death_xp_loss`), never a level.
 
 `WorldMap` generates every camp site once, seeded (`CampSites`, packed
 arrays, which also keep each site's state while the player is elsewhere).
@@ -206,7 +207,10 @@ from the north-west) or `?dungeon=N` (from 1) starts there.
 
 ## Progression and loot
 
-Kills give XP (`EnemyType.xp`); each level adds health and mana, a skill
+Kills give XP (`EnemyType.xp`, times `WorldDirector.xp_multiplier()`).
+The curve (`data/rpg/progression.tres`, up to level 80) is a power times
+a gentle growth, so kills per level climb smoothly from a dozen to a few
+thousand; `test_progression.gd` guards against cliffs. Each level adds health and mana, a skill
 point and `points_per_level` attribute points. Skill points go into passive
 skills (`data/rpg/skills.tres`); attribute points go into five attributes
 (`data/rpg/attributes.tres`: Strength, Health, Intelligence, Wisdom,
