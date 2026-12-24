@@ -90,6 +90,9 @@ func test_stat_descriptions_keep_small_decimals() -> void:
 			"two decimals")
 	check_eq(PlayerStat.describe(PlayerStat.Id.MAX_HEALTH, 15.0), "+15 max health", "whole number")
 	check_eq(PlayerStat.describe(PlayerStat.Id.NOVA_DAMAGE, 0.12), "+12% nova damage", "percent")
+	check_eq(PlayerStat.describe(PlayerStat.Id.EVASION, 0.004), "+0.4% evasion",
+			"small shares keep a decimal instead of showing +0%")
+	check_eq(PlayerStat.describe_delta(PlayerStat.Id.EVASION, -0.003), "-0.3%", "small delta")
 
 
 func test_deep_frost_raises_the_nova_slow() -> void:

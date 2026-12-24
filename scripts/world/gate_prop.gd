@@ -9,7 +9,7 @@ const POST_HEIGHT := 4.6
 const SPAN := 3.6
 const POST_COLOR := Color(0.55, 0.1, 0.07)
 const TRIM_COLOR := Color(0.85, 0.64, 0.28)
-const LABEL_SIZE := 72
+const LABEL_SIZE := 60
 const LABEL_PIXEL := 0.012
 
 
