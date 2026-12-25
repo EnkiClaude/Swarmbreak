@@ -113,7 +113,25 @@ func is_max_level() -> bool:
 
 
 func xp_to_next() -> float:
-	return _config.xp_first_level * pow(_config.xp_growth, level - 1)
+	return _config.xp_first_level * pow(float(level), _config.xp_power) \
+			* pow(_config.xp_growth, level - 1)
+
+
+## Extra XP share for killing this many enemies at once (0.4 = +40%).
+static func break_bonus(config: ProgressionConfig, kills: int) -> float:
+	if config == null or kills <= config.break_bonus_min_kills:
+		return 0.0
+	return minf((kills - config.break_bonus_min_kills) * config.break_bonus_per_kill,
+			config.break_bonus_max)
+
+
+## Takes the death penalty from this level's XP and returns how much was lost.
+func lose_death_xp() -> float:
+	if level >= _config.max_level:
+		return 0.0
+	var lost := minf(xp, xp_to_next() * _config.death_xp_loss)
+	xp -= lost
+	return lost
 
 
 func add_xp(amount: float) -> void:

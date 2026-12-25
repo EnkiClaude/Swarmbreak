@@ -31,7 +31,9 @@ static func build(parent: Node3D, map: WorldMap) -> Node3D:
 	for d in config.dungeons.size():
 		blocked.append(map.gate_position(d))
 		var dungeon := config.dungeons[d]
-		var title := "%s   Lv %d" % [dungeon.display_name, dungeon.level]
+		# Name over level: neighbouring town gates stand close, so one long line
+		# would run into the next gate's name.
+		var title := "%s\nLv %d" % [dungeon.display_name, dungeon.level]
 		GateProp.build(root, map.gate_position(d), title, dungeon.gate_color)
 		GateProp.build(root, map.town_gate_position(d), title, dungeon.gate_color)
 	for region in config.regions.size():

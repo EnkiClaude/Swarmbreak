@@ -360,6 +360,9 @@ func _nova_breaks_pack() -> void:
 	var kills := _swarm.total_kills - kills_before
 	_check(kills >= 100, "nova killed only %d of a 150 pack inside its radius" % kills)
 	_check(_swarm.best_break >= kills, "best break recorded (%d)" % _swarm.best_break)
+	var callout := (_popup.get_child(0) as Label).text
+	_check(callout.contains("BREAK") and callout.contains("% XP"),
+			"the break callout shows its XP bonus (%s)" % callout.replace("\n", " / "))
 	_check(_effects.active_count() > 0, "death and nova effects are showing")
 	var numbers := _main.get_node("DamageNumbers") as DamageNumbers
 	_check(numbers.active_count() > 0, "damage numbers float over the pack")
@@ -492,16 +495,27 @@ func _death_returns_to_town() -> void:
 	_teleport(_world.map.region_center(_easy_region()))
 	await _frames(5)
 	_god_mode(false)
+	var progress := _main_var("progress") as PlayerProgress
+	var level := progress.level
+	progress.xp = progress.xp_to_next() * 0.5
+	var xp_before := progress.xp
 	_player.vitals.health = 1.0
 	_place_pack(_player.ground_position(), 1.6, 24)
 	await _frames(20)
 	_check(_player.vitals.is_dead(), "player died to the pack")
 	_check(_popup.is_showing(), "death message shows")
+	_check(progress.xp < xp_before, "dying cost some XP (%.1f -> %.1f)" % [xp_before, progress.xp])
+	_check(progress.xp > xp_before * 0.5, "but only a little")
+	_check_eq_level(progress, level)
 	await _frames(roundi(_player.config.respawn_delay * 60.0) + 10)
 	_check(not _player.vitals.is_dead(), "player is back after the respawn delay")
 	_check(_world.is_town(), "woke up in town (%s)" % _world.location_name())
 	_check(_player.vitals.health == _player.vitals.max_health, "at full health")
 	_god_mode(true)
+
+
+func _check_eq_level(progress: PlayerProgress, level: int) -> void:
+	_check(progress.level == level, "dying never costs a level (%d)" % progress.level)
 
 
 func _camp_respawns() -> void:

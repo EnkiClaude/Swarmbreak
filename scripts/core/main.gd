@@ -61,6 +61,8 @@ var _pillar_effect := -1
 
 ## Seconds until the player respawns in town, or < 0 when not dead.
 var _respawn_in := -1.0
+## XP the last death cost, told to the player when they wake up.
+var _death_xp_lost := 0.0
 ## True from walking up to the Egg Keeper until walking away again.
 var _keeper_engaged := false
 
@@ -177,6 +179,7 @@ func _ready() -> void:
 	_menu.opened.connect(_camera_rig.release_mouse)
 	_sfx.setup(audio_config)
 	_popup.setup(feedback_config)
+	_popup.progression = progression_config
 	_feedback.setup(feedback_config, audio_config, _camera_rig, _popup, _sfx, _swarm, combat,
 			_projectiles, _player)
 	_hud.setup(_player.vitals, world, _player, progress)
@@ -198,6 +201,9 @@ func _ready() -> void:
 	save.set_settings(settings)
 	quests.changed.connect(save.mark_dirty)
 	save.load_game()
+	# Saves from an older, steeper XP curve can hold more XP than the level
+	# needs now: turn it into the levels it has earned.
+	progress.add_xp(0.0)
 	potions.fill_starting()
 	quests.sync()
 	_apply_class()
@@ -352,7 +358,8 @@ func _process(delta: float) -> void:
 	_roll_blessed_stones(dead)
 	_roll_summon_shards(dead)
 	_roll_potions(dead)
-	var xp := _swarm.last_xp * world.xp_multiplier()
+	var xp := _swarm.last_xp * world.xp_multiplier() \
+			* (1.0 + PlayerProgress.break_bonus(progression_config, dead))
 	progress.add_xp(xp)
 	pets.gain_kill_xp(xp)
 	camps.tick(player_pos)
@@ -417,6 +424,9 @@ func _on_player_died() -> void:
 		return
 	_popup.show_message("YOU DIED", Color(1.0, 0.3, 0.25), _player.config.respawn_delay)
 	_respawn_in = _player.config.respawn_delay
+	_death_xp_lost = progress.lose_death_xp()
+	if _death_xp_lost > 0.0 and save != null:
+		save.mark_dirty()
 
 
 func _update_respawn(dt: float) -> void:
@@ -426,6 +436,8 @@ func _update_respawn(dt: float) -> void:
 	if _respawn_in < 0.0:
 		_respawn()
 		_hud.toast("You wake up in %s" % world.location_name(), Color(0.75, 0.9, 1.0))
+		if _death_xp_lost > 0.0:
+			_hud.toast("Lost %d XP" % ceili(_death_xp_lost), Color(1.0, 0.55, 0.45))
 
 
 ## Drops by the camp's level: mostly Geon, now and then an item. Dungeons add
