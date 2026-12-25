@@ -91,7 +91,7 @@ func _run() -> void:
 	await _scenario_async("the hero wears the gear it equips", _visible_gear)
 	await _scenario_async("active skills cast, hit and grow with grades", _active_skills)
 	await _scenario_async("shards summon the Dread Lord, who drops great loot", _summon_boss)
-	await _scenario_async("the settings tab scales the HUD and lists the controls", _settings_tab)
+	await _scenario_async("the settings tab scales the HUD, sets the loot filter and lists the controls", _settings_tab)
 	await _scenario_async("D-pad up drinks a health potion; town sells more", _potions)
 	await _scenario_async("the map tab travels to a visited region", _map_travel)
 	await _scenario_async("each class's fire button attacks its own way", _class_attacks)
@@ -1431,6 +1431,14 @@ func _settings_tab() -> void:
 	menu.set_hud_scale(1.0)
 	await _frames(1)
 	_check(is_equal_approx(settings.hud_scale, 1.0), "back to 100%")
+	var loot := _main.get_node("Loot") as LootSystem
+	menu.set_auto_salvage(1)
+	await _frames(1)
+	_check(settings.auto_salvage == 1 and loot.auto_salvage == 1,
+			"the auto-salvage choice reaches the loot filter")
+	menu.set_auto_salvage(-1)
+	await _frames(1)
+	_check(loot.auto_salvage == -1, "and can be turned off again")
 	menu.close()
 	await _frames(1)
 

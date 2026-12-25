@@ -156,6 +156,7 @@ func _ready() -> void:
 	_loot.picked_up_geon.connect(_on_geon_picked_up)
 	_loot.picked_up_blessed.connect(_on_blessed_picked_up)
 	_loot.backpack_full.connect(_on_backpack_full)
+	_loot.auto_salvaged.connect(_on_auto_salvaged)
 	refinery = Refinery.new(loot_config)
 	_menu.setup(progress, skill_tree, inventory, stats, loot_config, job_tree, refinery)
 	_menu.job_chosen.connect(_on_job_chosen)
@@ -209,8 +210,10 @@ func _ready() -> void:
 	_apply_class()
 	_menu.setup_settings(settings)
 	_hud.set_ui_scale(settings.hud_scale)
+	_loot.auto_salvage = settings.auto_salvage
 	settings.changed.connect(func() -> void:
 		_hud.set_ui_scale(settings.hud_scale)
+		_loot.auto_salvage = settings.auto_salvage
 		save.mark_dirty())
 	_build_keeper()
 	stats.recompute()
@@ -709,6 +712,11 @@ func _on_blessed_picked_up() -> void:
 
 func _on_geon_picked_up(amount: int) -> void:
 	_hud.toast("+%d %s" % [amount, loot_config.currency_name], loot_config.geon_color)
+
+
+func _on_auto_salvaged(item: ItemData, geon: int) -> void:
+	_hud.toast("Salvaged %s  +%d %s" % [item.item_name, geon, loot_config.currency_name],
+			loot_config.rarity_colors[item.rarity].darkened(0.3))
 
 
 func _on_item_picked_up(item: ItemData) -> void:

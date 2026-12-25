@@ -108,6 +108,12 @@ func set_hud_scale(value: float) -> void:
 	_rebuild()
 
 
+func set_auto_salvage(rarity: int) -> void:
+	if _settings != null:
+		_settings.set_auto_salvage(rarity)
+	_rebuild()
+
+
 ## Adds the MAP tab (regions, gates, fast travel).
 func setup_map(world: WorldDirector, quests: QuestLog = null) -> void:
 	_map_page = MapPage.new(self, world, _progress)

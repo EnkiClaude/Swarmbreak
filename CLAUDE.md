@@ -89,7 +89,7 @@ scripts/
                     INVENTORY tab (backpack, details/compare/refine,
                     equipped), ENCHANT tab (talismans, essence), PET tab,
                     MAP tab (fast travel), SETTINGS tab (HUD scale,
-                    controls list).
+                    loot filter, controls list).
   settings/         GameSettings: preferences saved with the character.
   save/             Save file: codec (Dictionary <-> progress), store, autosave.
   swarm/            Swarm state, flow field, spatial hash, steering, rendering.
@@ -250,7 +250,11 @@ the first five equal their `AffixDef.Slot`, later slots are slot + 1.
 Picking the same item twice quickly (double-click, double-tap, A twice)
 wears it or takes it off. A two-handed weapon and an off-hand item exclude each
 other, so equipping one moves the other to the backpack. Salvage All works
-per rarity or on everything, never on worn items. Item icons are drawn in
+per rarity or on everything, never on worn items. The SETTINGS tab's loot filter
+(`GameSettings.auto_salvage`, `LootSystem.auto_salvage`,
+`Inventory.auto_salvages()`) turns items up to a rarity into Geon on
+pickup, even with a full backpack, unless they fill an empty slot; pet eggs
+are always kept. Item icons are drawn in
 code (`ItemIcon`); hovering or focusing an item shows `ItemTooltip`.
 `PlayerStats` totals level, skills and equipment; gameplay reads stats only
 through it (`value()`, `multiplier()`), and must call `recompute()` after
