@@ -186,6 +186,14 @@ func discard(backpack_index: int) -> void:
 	changed.emit()
 
 
+## True when the loot filter salvages this item on pickup: it is at most
+## up_to_rarity (-1: filter off), not a pet egg, and would not be worn
+## straight away (an empty position always takes it).
+func auto_salvages(item: ItemData, up_to_rarity: int) -> bool:
+	return up_to_rarity >= 0 and item.rarity <= up_to_rarity and item.pet_type < 0 \
+			and free_position(item) < 0
+
+
 ## Stones salvaging this item would give.
 static func salvage_value(item: ItemData, salvage_table: PackedInt32Array) -> int:
 	return salvage_table[mini(item.rarity, salvage_table.size() - 1)] + item.upgrade_level

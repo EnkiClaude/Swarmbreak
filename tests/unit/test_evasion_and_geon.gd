@@ -81,3 +81,55 @@ func test_geon_piles_grow_with_level_and_are_picked_up() -> void:
 	check_eq(picked[0], 25, "touching it picks it up")
 	check_eq(loot.ground_count(), 0, "nothing left on the ground")
 	loot.free()
+
+
+func _ring(rarity: int) -> ItemData:
+	var item := ItemData.new()
+	item.slot = AffixDef.Slot.RING
+	item.rarity = rarity
+	item.item_name = "Test Ring"
+	return item
+
+
+func test_loot_filter_salvages_junk_on_pickup() -> void:
+	var config := load("res://data/rpg/loot.tres") as LootConfig
+	var inventory := Inventory.new(30)
+	var loot := LootSystem.new()
+	loot.setup(config, inventory, ItemGenerator.new(config, 9))
+	check(not inventory.auto_salvages(_ring(0), 0), "an empty ring slot always takes it")
+	inventory.add(_ring(3))
+	inventory.add(_ring(3))
+	check(inventory.auto_salvages(_ring(0), 0), "a common ring is junk once both are worn")
+	check(not inventory.auto_salvages(_ring(1), 0), "magic is above 'common'")
+	check(not inventory.auto_salvages(_ring(0), -1), "the filter can be off")
+	var egg := _ring(0)
+	egg.pet_type = 0
+	check(not inventory.auto_salvages(egg, 2), "pet eggs are always kept")
+	loot.auto_salvage = 1
+	var salvaged := [0]
+	loot.auto_salvaged.connect(func(_item: ItemData, geon: int) -> void: salvaged[0] += geon)
+	var stones := inventory.stones
+	loot.place(_ring(1), Vector2(0.3, 0.0))
+	loot.place(_ring(2), Vector2(-0.3, 0.0))
+	loot.tick(0.016, Vector2.ZERO)
+	check_eq(loot.ground_count(), 0, "both picked up")
+	check_eq(salvaged[0], config.salvage_stones[1], "the magic ring became Geon")
+	check_eq(inventory.stones, stones + salvaged[0], "and the Geon was added")
+	check_eq(inventory.backpack.size(), 1, "the rare ring went to the backpack")
+	loot.free()
+
+
+func test_loot_filter_picks_junk_up_even_when_full() -> void:
+	var config := load("res://data/rpg/loot.tres") as LootConfig
+	var inventory := Inventory.new(1)
+	var loot := LootSystem.new()
+	loot.setup(config, inventory, ItemGenerator.new(config, 9))
+	inventory.add(_ring(3))
+	inventory.add(_ring(3))
+	inventory.add(_ring(3))
+	check(not inventory.can_accept(_ring(0)), "the backpack is full")
+	loot.auto_salvage = 0
+	loot.place(_ring(0), Vector2(0.3, 0.0))
+	loot.tick(0.016, Vector2.ZERO)
+	check_eq(loot.ground_count(), 0, "junk is still salvaged with a full backpack")
+	loot.free()

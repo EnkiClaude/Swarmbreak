@@ -77,9 +77,9 @@ rank2 = SubResource("Perks_war_2")
 [sub_resource type="Resource" id="Job_arc"]
 script = ExtResource("2_job")
 display_name = "Arcanist"
-description = "Bolts pierce: each bursts on up to 3 enemies in a row, with bigger bursts."
+description = "Bolts and arrows pierce 2 more enemies in a row, with bigger bursts; a cleave sweeps wider."
 rank2_name = "Archmage"
-rank2_description = "Bolts burst on up to 5 enemies, with even bigger bursts and faster fire."
+rank2_description = "Bolts and arrows pierce 4 more enemies, with even bigger bursts, wider cleaves and faster attacks."
 color = Color(0.75, 0.55, 1, 1)
 rank1 = SubResource("Perks_arc_1")
 rank2 = SubResource("Perks_arc_2")

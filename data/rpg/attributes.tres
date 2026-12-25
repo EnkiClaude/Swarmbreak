@@ -7,7 +7,7 @@
 script = ExtResource("1_attr")
 display_name = "Strength"
 short_name = "STR"
-description = "Power behind your bolts."
+description = "Power behind your attacks: bolts, cleaves and arrows."
 color = Color(1, 0.55, 0.4, 1)
 stats = Array[int]([5])
 per_point = PackedFloat32Array(0.012)
@@ -43,7 +43,7 @@ per_point = PackedFloat32Array(3.0, 0.006)
 script = ExtResource("1_attr")
 display_name = "Agility"
 short_name = "AGI"
-description = "Evade hits, and faster bolts, feet and dodges."
+description = "Evade hits, and faster attacks, feet and dodges."
 color = Color(0.6, 1, 0.55, 1)
 stats = Array[int]([13, 6, 4, 11])
 per_point = PackedFloat32Array(0.004, 0.005, 0.003, 0.003)

@@ -1,6 +1,7 @@
 class_name SettingsPage
 extends RefCounted
-## The SETTINGS tab: HUD scale (saved with the character) on the left, and
+## The SETTINGS tab: HUD scale and the loot filter (saved with the
+## character) on the left, and
 ## every control on the right, controller and keyboard side by side.
 
 const SCALE_BUTTON_WIDTH := 90.0
@@ -48,6 +49,7 @@ func build(parent: Container) -> Control:
 	var left := MenuWidgets.column(columns, 300.0)
 	var right := MenuWidgets.column(columns)
 	var focus := _build_hud(left)
+	_build_filter(left)
 	_build_controls(right)
 	return focus
 
@@ -72,6 +74,26 @@ func _build_hud(parent: VBoxContainer) -> Control:
 		if b.button_pressed:
 			current = b
 	return current
+
+
+func _build_filter(parent: VBoxContainer) -> void:
+	parent.add_child(MenuWidgets.title("AUTO-SALVAGE"))
+	parent.add_child(MenuWidgets.label("Items up to this rarity turn into Geon as you pick " +
+			"them up, unless they fill an empty slot. Pet eggs are always kept.",
+			MenuWidgets.SMALL_FONT - 2, MenuWidgets.DIM_COLOR))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	parent.add_child(grid)
+	var names: PackedStringArray = ["OFF", "COMMON", "UP TO MAGIC", "UP TO RARE"]
+	for k in names.size():
+		var b := MenuWidgets.button(names[k])
+		b.custom_minimum_size.x = SCALE_BUTTON_WIDTH * 1.5
+		b.toggle_mode = true
+		b.button_pressed = _settings.auto_salvage == k - 1
+		b.pressed.connect(_menu.set_auto_salvage.bind(k - 1))
+		grid.add_child(b)
 
 
 func _build_controls(parent: VBoxContainer) -> void:

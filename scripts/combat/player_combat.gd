@@ -123,16 +123,23 @@ func tick(delta: float) -> void:
 			bolt_fired.emit()
 
 
-## The Knight's sweep: everything in a circle just ahead takes bolt damage
-## times the class's multiplier.
+## The Knight's sweep: everything in a circle just ahead takes attack damage
+## times the class's multiplier. Bigger bursts (Arcanist) sweep wider.
 func _cleave() -> void:
 	_player.face_aim()
 	var aim := _player.aim_direction
+	var radius := _class.cleave_radius * cleave_radius_multiplier()
 	var center := _player.ground_position() + Vector2(aim.x, aim.z) * _class.cleave_reach
 	var damage := _bolt.damage * _class.attack_damage_multiplier * _mult(PlayerStat.Id.BOLT_DAMAGE)
-	_swarm.damage_circle(center, _class.cleave_radius, damage, _class.cleave_knockback)
+	_swarm.damage_circle(center, radius, damage, _class.cleave_knockback)
 	if _cleave_effect >= 0:
-		_effects.spawn(_cleave_effect, Vector3(center.x, 0.0, center.y), _class.cleave_radius)
+		_effects.spawn(_cleave_effect, Vector3(center.x, 0.0, center.y), radius)
+
+
+## How much wider the cleave sweeps than the class's own radius.
+func cleave_radius_multiplier() -> float:
+	var perks := _perks()
+	return perks.burst_radius_multiplier if perks != null else 1.0
 	bolt_fired.emit()
 
 

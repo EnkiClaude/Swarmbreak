@@ -1,7 +1,8 @@
 class_name DebugOverlay
 extends CanvasLayer
 ## Top-left perf readout: fps, frame time, swarm and total sim time, enemy
-## count, kills, the nova cooldown and the connected controllers.
+## count, kills, the nova cooldown and the connected controllers. Starts
+## hidden so it doesn't cover the HUD; F3 or L3 shows it.
 
 const REFRESH_INTERVAL := 0.25
 const SMOOTHING := 0.1
@@ -28,10 +29,11 @@ var _frame_ms_worst := 0.0
 
 func _ready() -> void:
 	layer = 100
+	visible = false
 	var panel := PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Below the HUD's character panel.
-	panel.position = Vector2(8.0, 190.0)
+	# Below the HUD's character panel, potions, hints and quest line.
+	panel.position = Vector2(8.0, 220.0)
 	_label = Label.new()
 	panel.add_child(_label)
 	add_child(panel)

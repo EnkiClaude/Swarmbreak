@@ -19,10 +19,14 @@ signal picked_up_shard
 ## the pet (collector_position) is within collector_reach of it.
 ## 0: only the player's own pickup and magnet.
 var collect_radius := 0.0
+## Loot filter: items up to this rarity become Geon on pickup (-1: off).
+var auto_salvage := -1
 var collector_position := Vector2.ZERO
 var collector_reach := 0.0
 ## Walked over an item with a full backpack.
 signal backpack_full
+## An item the loot filter turned into Geon as it was picked up.
+signal auto_salvaged(item: ItemData, geon: int)
 
 ## _blessed value marking a summoning shard (1 is a Blessed Stone).
 const SHARD := 2
@@ -232,10 +236,10 @@ func tick(delta: float, player_pos: Vector2) -> void:
 			# Out of the player's reach: the pet collects it once it gets there.
 			if d_sq <= fetch_sq and reach_sq > 0.0 \
 					and at.distance_squared_to(collector_position) <= reach_sq \
-					and (item == null or _inventory.can_accept(item)):
+					and _takes(item):
 				_collect(i, item)
 			continue
-		if item != null and not _inventory.can_accept(item):
+		if not _takes(item):
 			# Leave it where it lies; pulling it along would pile items under the player.
 			if d_sq <= pickup_sq and _full_warning_in <= 0.0:
 				_full_warning_in = FULL_WARNING_INTERVAL
@@ -261,7 +265,7 @@ func nearest_to_fetch(from: Vector2) -> int:
 		var d_sq := at.distance_squared_to(_player_pos)
 		if d_sq > fetch_sq or d_sq <= magnet_sq:
 			continue
-		if _items[i] != null and not _inventory.can_accept(_items[i]):
+		if not _takes(_items[i]):
 			continue
 		var from_sq := at.distance_squared_to(from)
 		if from_sq < best_sq:
@@ -270,8 +274,19 @@ func nearest_to_fetch(from: Vector2) -> int:
 	return best
 
 
+## Whether picking this up is possible: Geon and such always, an item if the
+## backpack has room or the loot filter salvages it.
+func _takes(item: ItemData) -> bool:
+	return item == null or _inventory.can_accept(item) \
+			or _inventory.auto_salvages(item, auto_salvage)
+
+
 func _collect(i: int, item: ItemData) -> void:
-	if item != null:
+	if item != null and _inventory.auto_salvages(item, auto_salvage):
+		var geon := Inventory.salvage_value(item, _config.salvage_stones)
+		_inventory.add_stones(geon)
+		auto_salvaged.emit(item, geon)
+	elif item != null:
 		_inventory.add(item)
 		picked_up.emit(item)
 	elif _talisman[i] != 0:

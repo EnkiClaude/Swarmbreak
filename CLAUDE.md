@@ -89,7 +89,7 @@ scripts/
                     INVENTORY tab (backpack, details/compare/refine,
                     equipped), ENCHANT tab (talismans, essence), PET tab,
                     MAP tab (fast travel), SETTINGS tab (HUD scale,
-                    controls list).
+                    loot filter, controls list).
   settings/         GameSettings: preferences saved with the character.
   save/             Save file: codec (Dictionary <-> progress), store, autosave.
   swarm/            Swarm state, flow field, spatial hash, steering, rendering.
@@ -120,7 +120,8 @@ bounds, which `WorldDirector.enter()` hands to the swarm, player, camera and
 bolts. Walking between regions is seamless: the region is announced and
 `WorldAtmosphere` eases the sky, fog and light over, while the ground shader
 blends floor colors across borders. Walking into a gate fades out, empties
-the swarm and switches space. Dying sends the player back to town.
+the swarm and switches space. Dying sends the player back to town and
+costs a small share of the level's XP (`death_xp_loss`), never a level.
 
 `WorldMap` generates every camp site once, seeded (`CampSites`, packed
 arrays, which also keep each site's state while the player is elsewhere).
@@ -206,7 +207,13 @@ from the north-west) or `?dungeon=N` (from 1) starts there.
 
 ## Progression and loot
 
-Kills give XP (`EnemyType.xp`); each level adds health and mana, a skill
+Kills give XP (`EnemyType.xp`, times `WorldDirector.xp_multiplier()`).
+The curve (`data/rpg/progression.tres`, up to level 80) is a power times
+a gentle growth, so kills per level climb smoothly from a dozen to a few
+thousand; `test_progression.gd` guards against cliffs. Big breaks pay
+more: kills past `break_bonus_min_kills` in one frame add
+`break_bonus_per_kill` to that frame's XP (`PlayerProgress.break_bonus()`,
+up to `break_bonus_max`), shown under the BREAK callout. Each level adds health and mana, a skill
 point and `points_per_level` attribute points. Skill points go into passive
 skills (`data/rpg/skills.tres`); attribute points go into five attributes
 (`data/rpg/attributes.tres`: Strength, Health, Intelligence, Wisdom,
@@ -243,7 +250,11 @@ the first five equal their `AffixDef.Slot`, later slots are slot + 1.
 Picking the same item twice quickly (double-click, double-tap, A twice)
 wears it or takes it off. A two-handed weapon and an off-hand item exclude each
 other, so equipping one moves the other to the backpack. Salvage All works
-per rarity or on everything, never on worn items. Item icons are drawn in
+per rarity or on everything, never on worn items. The SETTINGS tab's loot filter
+(`GameSettings.auto_salvage`, `LootSystem.auto_salvage`,
+`Inventory.auto_salvages()`) turns items up to a rarity into Geon on
+pickup, even with a full backpack, unless they fill an empty slot; pet eggs
+are always kept. Item icons are drawn in
 code (`ItemIcon`); hovering or focusing an item shows `ItemTooltip`.
 `PlayerStats` totals level, skills and equipment; gameplay reads stats only
 through it (`value()`, `multiplier()`), and must call `recompute()` after
