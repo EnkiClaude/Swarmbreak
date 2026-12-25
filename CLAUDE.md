@@ -210,7 +210,10 @@ from the north-west) or `?dungeon=N` (from 1) starts there.
 Kills give XP (`EnemyType.xp`, times `WorldDirector.xp_multiplier()`).
 The curve (`data/rpg/progression.tres`, up to level 80) is a power times
 a gentle growth, so kills per level climb smoothly from a dozen to a few
-thousand; `test_progression.gd` guards against cliffs. Each level adds health and mana, a skill
+thousand; `test_progression.gd` guards against cliffs. Big breaks pay
+more: kills past `break_bonus_min_kills` in one frame add
+`break_bonus_per_kill` to that frame's XP (`PlayerProgress.break_bonus()`,
+up to `break_bonus_max`), shown under the BREAK callout. Each level adds health and mana, a skill
 point and `points_per_level` attribute points. Skill points go into passive
 skills (`data/rpg/skills.tres`); attribute points go into five attributes
 (`data/rpg/attributes.tres`: Strength, Health, Intelligence, Wisdom,

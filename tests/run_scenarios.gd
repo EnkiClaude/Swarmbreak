@@ -360,6 +360,9 @@ func _nova_breaks_pack() -> void:
 	var kills := _swarm.total_kills - kills_before
 	_check(kills >= 100, "nova killed only %d of a 150 pack inside its radius" % kills)
 	_check(_swarm.best_break >= kills, "best break recorded (%d)" % _swarm.best_break)
+	var callout := (_popup.get_child(0) as Label).text
+	_check(callout.contains("BREAK") and callout.contains("% XP"),
+			"the break callout shows its XP bonus (%s)" % callout.replace("\n", " / "))
 	_check(_effects.active_count() > 0, "death and nova effects are showing")
 	var numbers := _main.get_node("DamageNumbers") as DamageNumbers
 	_check(numbers.active_count() > 0, "damage numbers float over the pack")

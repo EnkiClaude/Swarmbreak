@@ -12,6 +12,14 @@ extends Resource
 ## Dying costs this share of the XP the current level needs; XP never drops
 ## below the start of the level, so a death never costs a level.
 @export var death_xp_loss: float = 0.04
+
+@export_group("Break bonus")
+## Killing many enemies at once pays more XP: each kill past
+## break_bonus_min_kills in one frame adds break_bonus_per_kill to that
+## frame's XP, up to break_bonus_max (1.0 = double XP).
+@export var break_bonus_min_kills: int = 10
+@export var break_bonus_per_kill: float = 0.02
+@export var break_bonus_max: float = 1.0
 @export var skill_points_per_level: int = 1
 @export var health_per_level: float = 6.0
 @export var mana_per_level: float = 4.0

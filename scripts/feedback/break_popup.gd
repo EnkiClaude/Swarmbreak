@@ -14,6 +14,8 @@ var _settings: LabelSettings
 var _age := 0.0
 var _duration := 1.0
 var _kills := 0
+## Shows the break's XP bonus under the callout (null: no bonus line).
+var progression: ProgressionConfig
 
 
 func setup(config: FeedbackConfig) -> void:
@@ -47,6 +49,9 @@ func show_break(kills: int) -> void:
 	_settings.font_size = mini(_config.popup_max_size,
 			_config.popup_base_size + roundi(doublings * _config.popup_size_per_doubling))
 	_label.text = "x%d BREAK!" % kills
+	var bonus := PlayerProgress.break_bonus(progression, kills)
+	if bonus > 0.0:
+		_label.text += "\n+%d%% XP" % roundi(bonus * 100.0)
 	_label.visible = true
 
 
@@ -77,7 +82,7 @@ func tick(delta: float) -> void:
 	var fade_start := _duration * 0.6
 	var alpha := 1.0 if _age < fade_start else 1.0 - (_age - fade_start) / (_duration - fade_start)
 	var screen := _label.get_viewport_rect().size
-	_label.size = Vector2(screen.x, _settings.font_size * 2.0)
+	_label.size = Vector2(screen.x, _settings.font_size * 2.0 * _label.get_line_count())
 	_label.pivot_offset = _label.size * 0.5
 	_label.position = Vector2(0.0, screen.y * SCREEN_Y - _label.size.y * 0.5)
 	_label.scale = Vector2(s, s)

@@ -179,6 +179,7 @@ func _ready() -> void:
 	_menu.opened.connect(_camera_rig.release_mouse)
 	_sfx.setup(audio_config)
 	_popup.setup(feedback_config)
+	_popup.progression = progression_config
 	_feedback.setup(feedback_config, audio_config, _camera_rig, _popup, _sfx, _swarm, combat,
 			_projectiles, _player)
 	_hud.setup(_player.vitals, world, _player, progress)
@@ -357,7 +358,8 @@ func _process(delta: float) -> void:
 	_roll_blessed_stones(dead)
 	_roll_summon_shards(dead)
 	_roll_potions(dead)
-	var xp := _swarm.last_xp * world.xp_multiplier()
+	var xp := _swarm.last_xp * world.xp_multiplier() \
+			* (1.0 + PlayerProgress.break_bonus(progression_config, dead))
 	progress.add_xp(xp)
 	pets.gain_kill_xp(xp)
 	camps.tick(player_pos)

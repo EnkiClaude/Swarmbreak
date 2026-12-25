@@ -161,3 +161,15 @@ func test_banked_xp_turns_into_levels() -> void:
 	progress.add_xp(0.0)
 	check(progress.level > 30, "an old save's banked XP becomes levels (%d)" % progress.level)
 	check(progress.xp < progress.xp_to_next(), "and the bar is no longer overfull")
+
+
+func test_big_breaks_pay_bonus_xp() -> void:
+	var config := _progression()
+	var min_kills := config.break_bonus_min_kills
+	check_eq(PlayerProgress.break_bonus(config, 1), 0.0, "a single kill pays no bonus")
+	check_eq(PlayerProgress.break_bonus(config, min_kills), 0.0, "nor a small break")
+	check_near(PlayerProgress.break_bonus(config, min_kills + 10),
+			10.0 * config.break_bonus_per_kill, 0.0001, "each kill past the minimum adds")
+	check_near(PlayerProgress.break_bonus(config, 100000), config.break_bonus_max, 0.0001,
+			"capped")
+	check_eq(PlayerProgress.break_bonus(null, 500), 0.0, "no config, no bonus")
